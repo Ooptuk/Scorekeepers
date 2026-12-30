@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ticket to Ride Score Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Playfair Display for vintage railway headers & Inter for crisp UI numbers -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            parchment: '#FAF6F0',
+            'parchment-dark': '#EFE8DC',
+            navy: '#1D2D44',
+            'navy-light': '#2B4162',
+            brass: '#C9A227',
+            'brass-light': '#E0BE4A',
+            'brass-dark': '#A6831B',
+            ink: '#222831',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['"Inter"', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 2px 10px -2px rgba(29, 45, 68, 0.08), 0 1px 3px rgba(29, 45, 68, 0.05)',
+            'card-lg': '0 8px 24px -4px rgba(29, 45, 68, 0.14)',
+            brass: '0 3px 10px rgba(201, 162, 39, 0.35)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base touch & scroll refinements */
+    html, body {
+      background-color: #FAF6F0;
+      color: #222831;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Hide scrollbars for horizontal player tabs */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Subtle vintage parchment texture */
+    .bg-parchment-texture {
+      background-color: #FAF6F0;
+      background-image:
+        radial-gradient(rgba(29, 45, 68, 0.03) 1px, transparent 0),
+        radial-gradient(rgba(201, 162, 39, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* Ticket perforation border effect */
+    .ticket-divider {
+      border-top: 2px dashed rgba(29, 45, 68, 0.15);
+    }
+
+    /* Prevent zoom on number input focus on iOS */
+    input[type="number"], input[type="text"] {
+      font-size: 16px;
+    }
+
+    /* Custom active scale feedback for large touch buttons */
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="bg-parchment-texture font-sans min-h-screen flex flex-col antialiased selection:bg-brass/20">
+
+  <!-- ==================== APP HEADER ==================== -->
+  <header class="bg-navy text-parchment sticky top-0 z-40 shadow-md border-b-2 border-brass">
+    <div class="max-w-lg mx-auto px-4 pt-3 pb-2.5">
+      <!-- Top Row: Brand & Reset -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <!-- Train Emblem SVG -->
+          <div class="w-9 h-9 rounded-lg bg-brass/20 border border-brass/60 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-brass-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="16" rx="2" />
+              <path d="M4 11h16" />
+              <path d="M12 3v8" />
+              <path d="m8 19-2 3" />
+              <path d="m18 22-2-3" />
+              <path d="M8 15h.01" />
+              <path d="M16 15h.01" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-serif font-bold text-lg leading-tight tracking-wide text-white">Ticket to Ride</h1>
+            <p class="text-[11px] uppercase tracking-widest text-brass-light font-semibold">Score Calculator</p>
+          </div>
+        </div>
+
+        <!-- New Game / Reset Button -->
+        <button
+          id="btn-open-reset"
+          type="button"
+          class="btn-press flex items-center gap-1.5 px-3 py-2 rounded-lg bg-navy-light hover:bg-navy-light/80 border border-white/15 text-xs font-semibold text-parchment transition-all"
+          aria-label="New Game or Reset"
+        >
+          <svg class="w-3.5 h-3.5 text-brass-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>New Game</span>
+        </button>
+      </div>
+
+      <!-- Edition Selector Pill -->
+      <div class="flex items-center justify-between gap-2 bg-navy-light/90 p-1 rounded-xl border border-white/10">
+        <button
+          id="btn-edition-usa"
+          type="button"
+          class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+        >
+          <span>Standard (USA)</span>
+        </button>
+        <button
+          id="btn-edition-europe"
+          type="button"
+          class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5"
+        >
+          <span>Europe</span>
+          <span class="text-[10px] opacity-80 font-medium">(8-car &amp; Stations)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Horizontal Scrollable Player Tabs -->
+    <div id="player-tabs-bar" class="bg-navy-light/60 border-t border-white/10">
+      <div class="max-w-lg mx-auto px-3 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar" id="player-tabs-container">
+        <!-- Player tabs injected by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-28">
+
+    <!-- VIEW 1: ACTIVE PLAYER SCORING -->
+    <section id="view-scoring" class="space-y-4">
+      <!-- Active Player Header Card (Edit Name, Color, Remove) -->
+      <div class="bg-white rounded-2xl p-4 shadow-card border border-parchment-dark">
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <div class="flex items-center gap-2.5 flex-1 min-w-0">
+            <span id="active-player-dot" class="w-4 h-4 rounded-full shrink-0 ring-2 ring-offset-2 ring-navy/15"></span>
+            <input
+              id="input-player-name"
+              type="text"
+              maxlength="20"
+              placeholder="Player Name"
+              class="w-full font-serif font-bold text-xl text-navy bg-transparent border-b-2 border-transparent focus:border-brass focus:outline-none py-0.5 truncate"
+              aria-label="Edit active player name"
+            />
+          </div>
+          <button
+            id="btn-remove-player"
+            type="button"
+            class="btn-press p-2 rounded-xl text-navy/45 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0"
+            title="Remove player"
+            aria-label="Remove player"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18" />
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Train Color Picker -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-parchment-dark/80">
+          <span class="text-xs font-semibold uppercase tracking-wider text-navy/60">Train Color</span>
+          <div class="flex items-center gap-2" id="color-picker-container">
+            <!-- Color dots injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 1: ROUTE POINTS -->
+      <div class="bg-white rounded-2xl shadow-card border border-parchment-dark overflow-hidden">
+        <div class="bg-parchment-dark/55 px-4 py-3 flex items-center justify-between border-b border-parchment-dark">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-brass-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12h20" />
+              <path d="m15 5 7 7-7 7" />
+            </svg>
+            <h2 class="font-serif font-bold text-base text-navy">Route Points</h2>
+          </div>
+          <div class="text-right">
+            <span class="text-xs uppercase tracking-wider font-semibold text-navy/60 mr-1.5">Total</span>
+            <span id="subtotal-routes" class="font-bold text-lg text-navy tabular-nums">0</span>
+            <span class="text-xs font-semibold text-navy/60">pts</span>
+          </div>
+        </div>
+
+        <div id="routes-list" class="divide-y divide-parchment-dark/70">
+          <!-- Route stepper rows injected by JS -->
+        </div>
+      </div>
+
+      <!-- SECTION 2: DESTINATION TICKETS -->
+      <div class="bg-white rounded-2xl shadow-card border border-parchment-dark overflow-hidden">
+        <div class="bg-parchment-dark/55 px-4 py-3 flex items-center justify-between border-b border-parchment-dark">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-brass-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+              <path d="M13 5v2" />
+              <path d="M13 17v2" />
+              <path d="M13 11v2" />
+            </svg>
+            <h2 class="font-serif font-bold text-base text-navy">Destination Tickets</h2>
+          </div>
+          <div class="text-right">
+            <span class="text-xs uppercase tracking-wider font-semibold text-navy/60 mr-1.5">Net</span>
+            <span id="subtotal-tickets" class="font-bold text-lg tabular-nums text-navy">0</span>
+            <span class="text-xs font-semibold text-navy/60">pts</span>
+          </div>
+        </div>
+
+        <div class="p-4 space-y-3">
+          <!-- Add Ticket Controls -->
+          <div class="flex items-center gap-2">
+            <!-- Completed / Incomplete One-Tap Toggle -->
+            <button
+              id="btn-ticket-sign"
+              type="button"
+              class="btn-press h-12 px-3 rounded-xl font-bold text-sm flex items-center gap-1.5 border-2 transition-all shrink-0 bg-emerald-50 border-emerald-600 text-emerald-700"
+              aria-label="Toggle completed or incomplete ticket"
+            >
+              <span id="ticket-sign-symbol" class="text-lg leading-none">+</span>
+              <span id="ticket-sign-label">Done</span>
+            </button>
+
+            <!-- Value Input -->
+            <input
+              id="input-ticket-value"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="99"
+              placeholder="Pts"
+              class="h-12 flex-1 min-w-0 px-3 rounded-xl bg-parchment border-2 border-parchment-dark focus:border-brass focus:outline-none text-center font-bold text-lg text-navy tabular-nums"
+            />
+
+            <!-- Add Button -->
+            <button
+              id="btn-add-ticket"
+              type="button"
+              class="btn-press h-12 px-5 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-sm shadow-sm transition-all shrink-0"
+            >
+              Add
+            </button>
+          </div>
+
+          <!-- Quick Preset Buttons -->
+          <div class="grid grid-cols-6 gap-1.5">
+            <button type="button" data-preset="5" class="ticket-preset-btn btn-press py-2 rounded-lg bg-parchment hover:bg-parchment-dark border border-parchment-dark text-sm font-bold text-navy tabular-nums">5</button>
+            <button type="button" data-preset="7" class="ticket-preset-btn btn-press py-2 rounded-lg bg-parchment hover:bg-parchment-dark border border-parchment-dark text-sm font-bold text-navy tabular-nums">7</button>
+            <button type="button" data-preset="10" class="ticket-preset-btn btn-press py-2 rounded-lg bg-parchment hover:bg-parchment-dark border border-parchment-dark text-sm font-bold text-navy tabular-nums">10</button>
+            <button type="button" data-preset="12" class="ticket-preset-btn btn-press py-2 rounded-lg bg-parchment hover:bg-parchment-dark border border-parchment-dark text-sm font-bold text-navy tabular-nums">12</button>
+            <button type="button" data-preset="16" class="ticket-preset-btn btn-press py-2 rounded-lg bg-parchment hover:bg-parchment-dark border border-parchment-dark text-sm font-bold text-navy tabular-nums">16</button>
+            <button type="button" data-preset="20" class="ticket-preset-btn btn-press py-2 rounded-lg bg-parchment hover:bg-parchment-dark border border-parchment-dark text-sm font-bold text-navy tabular-nums">20</button>
+          </div>
+
+          <!-- Ticket List -->
+          <div id="tickets-list" class="pt-1 space-y-2">
+            <!-- Added tickets injected by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: BONUS POINTS -->
+      <div class="bg-white rounded-2xl shadow-card border border-parchment-dark overflow-hidden">
+        <div class="bg-parchment-dark/55 px-4 py-3 flex items-center justify-between border-b border-parchment-dark">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-brass-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+            <h2 class="font-serif font-bold text-base text-navy">Bonus Points</h2>
+          </div>
+          <div class="text-right">
+            <span class="text-xs uppercase tracking-wider font-semibold text-navy/60 mr-1.5">Total</span>
+            <span id="subtotal-bonus" class="font-bold text-lg text-navy tabular-nums">0</span>
+            <span class="text-xs font-semibold text-navy/60">pts</span>
+          </div>
+        </div>
+
+        <div class="divide-y divide-parchment-dark/70">
+          <!-- Longest Continuous Path Toggle -->
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-navy text-sm">Longest Continuous Path</div>
+              <div class="text-xs text-navy/60">Can be tied among players (+10 pts)</div>
+            </div>
+            <button
+              id="btn-toggle-longest"
+              type="button"
+              class="btn-press px-4 py-2.5 rounded-xl font-bold text-sm border-2 transition-all shrink-0 flex items-center gap-1.5"
+            >
+              <!-- Populated by JS -->
+            </button>
+          </div>
+
+          <!-- Europe Mode: Unplayed Train Stations -->
+          <div id="row-stations" class="p-4 flex items-center justify-between gap-3 hidden">
+            <div>
+              <div class="font-bold text-navy text-sm">Unplayed Train Stations</div>
+              <div class="text-xs text-navy/60">+4 pts each (max 3 stations)</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-station-dec"
+                type="button"
+                class="btn-press w-11 h-11 rounded-xl bg-parchment hover:bg-parchment-dark border border-parchment-dark text-navy font-bold text-xl flex items-center justify-center transition-colors"
+                aria-label="Decrease stations"
+              >−</button>
+              <div class="w-10 text-center">
+                <div id="station-count" class="font-bold text-lg text-navy tabular-nums leading-none">0</div>
+                <div id="station-pts" class="text-[10px] font-semibold text-brass-dark mt-0.5 tabular-nums">+0</div>
+              </div>
+              <button
+                id="btn-station-inc"
+                type="button"
+                class="btn-press w-11 h-11 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-xl flex items-center justify-center transition-colors shadow-sm"
+                aria-label="Increase stations"
+              >+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: LEADERBOARD / FINAL RESULTS -->
+    <section id="view-leaderboard" class="hidden space-y-4">
+      <div class="bg-navy text-parchment rounded-2xl p-5 shadow-card-lg border border-brass/50 text-center relative overflow-hidden">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-brass/20 border border-brass mb-2">
+          <svg class="w-6 h-6 text-brass-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+        </div>
+        <h2 class="font-serif font-bold text-2xl text-white">Final Standings</h2>
+        <p id="leaderboard-edition-label" class="text-xs uppercase tracking-widest text-brass-light font-semibold mt-0.5">Standard (USA) Edition</p>
+      </div>
+
+      <div id="leaderboard-list" class="space-y-3">
+        <!-- Ranked player cards injected by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== STICKY BOTTOM BAR ==================== -->
+  <footer class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-parchment-dark shadow-[0_-4px_20px_rgba(29,45,68,0.08)]">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- Active Player Live Total -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="bottom-player-dot" class="w-3.5 h-3.5 rounded-full shrink-0"></span>
+        <div class="min-w-0">
+          <div id="bottom-player-name" class="text-xs font-semibold text-navy/65 truncate max-w-[130px]">Player 1</div>
+          <div class="flex items-baseline gap-1 leading-none">
+            <span id="bottom-player-score" class="text-2xl font-extrabold text-navy tabular-nums">0</span>
+            <span class="text-xs font-bold text-navy/55 uppercase">pts</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- View Switcher Button -->
+      <button
+        id="btn-toggle-view"
+        type="button"
+        class="btn-press px-5 py-3 rounded-xl bg-brass hover:bg-brass-dark text-navy font-bold text-sm shadow-brass transition-all flex items-center gap-2 shrink-0"
+      >
+        <svg id="toggle-view-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+          <path d="M4 22h16" />
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+        </svg>
+        <span id="toggle-view-label">Leaderboard</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== RESET / NEW GAME MODAL ==================== -->
+  <div id="modal-reset" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy/60 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-card-lg border border-parchment-dark max-w-sm w-full overflow-hidden">
+      <div class="bg-navy text-parchment px-5 py-4 flex items-center justify-between">
+        <h3 class="font-serif font-bold text-lg text-white">Start a New Game?</h3>
+        <button id="btn-close-reset" type="button" class="text-white/70 hover:text-white p-1" aria-label="Close">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-navy/80">Choose how you would like to reset the scoreboard. This action cannot be undone.</p>
+
+        <button
+          id="btn-reset-scores-only"
+          type="button"
+          class="btn-press w-full py-3 px-4 rounded-xl bg-parchment hover:bg-parchment-dark border-2 border-navy/15 text-navy font-bold text-sm transition-all text-left flex items-center justify-between"
+        >
+          <span>Clear Scores Only</span>
+          <span class="text-xs font-medium text-navy/60">Keep players</span>
+        </button>
+
+        <button
+          id="btn-reset-all"
+          type="button"
+          class="btn-press w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition-all text-left flex items-center justify-between"
+        >
+          <span>Full Reset</span>
+          <span class="text-xs font-medium text-white/80">2 default players</span>
+        </button>
+
+        <button
+          id="btn-cancel-reset"
+          type="button"
+          class="btn-press w-full py-2.5 px-4 rounded-xl text-navy/65 hover:text-navy font-semibold text-sm transition-colors"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== INLINE TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-msg" class="px-4 py-2 rounded-full bg-navy text-parchment text-xs font-bold shadow-card-lg border border-brass/50">
+      Saved
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ttr_score_calculator_v1';
+
+      // Available train colors
+      const TRAIN_COLORS = [
+        { id: 'red',    label: 'Red',    hex: '#C0392B' },
+        { id: 'blue',   label: 'Blue',   hex: '#1F618D' },
+        { id: 'green',  label: 'Green',  hex: '#1E8449' },
+        { id: 'yellow', label: 'Yellow', hex: '#D4AC0D' },
+        { id: 'black',  label: 'Black',  hex: '#2C3E50' },
+      ];
+
+      // Route lengths & point values
+      const ROUTE_CONFIG = [
+        { length: 1, points: 1,  europeOnly: false },
+        { length: 2, points: 2,  europeOnly: false },
+        { length: 3, points: 4,  europeOnly: false },
+        { length: 4, points: 7,  europeOnly: false },
+        { length: 5, points: 10, europeOnly: false },
+        { length: 6, points: 15, europeOnly: false },
+        { length: 8, points: 21, europeOnly: true  },
+      ];
+
+      const MAX_PLAYERS = 5;
+      const MIN_PLAYERS = 1;
+
+      // Helper: create a blank player
+      function createPlayer(id, name, colorId) {
+        return {
+          id: id,
+          name: name,
+          color: colorId,
+          routes: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 8: 0 },
+          tickets: [], // { id, value, completed }
+          longestPath: false,
+          stations: 0, // 0..3 (Europe mode)
+        };
+      }
+
+      // Helper: default initial state
+      function getDefaultState() {
+        const p1 = createPlayer('p1', 'Player 1', 'red');
+        const p2 = createPlayer('p2', 'Player 2', 'blue');
+        return {
+          edition: 'usa', // 'usa' | 'europe'
+          activePlayerId: p1.id,
+          view: 'scoring', // 'scoring' | 'leaderboard'
+          players: [p1, p2],
+          ticketSignPositive: true,
+        };
+      }
+
+      // Load state from localStorage safely
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.players) || parsed.players.length === 0) {
+            return getDefaultState();
+          }
+          // Ensure all players have required fields
+          parsed.players.forEach((p) => {
+            if (!p.routes) p.routes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 8: 0 };
+            if (p.routes[8] === undefined) p.routes[8] = 0;
+            if (!Array.isArray(p.tickets)) p.tickets = [];
+            if (typeof p.longestPath !== 'boolean') p.longestPath = false;
+            if (typeof p.stations !== 'number') p.stations = 0;
+          });
+          if (!parsed.players.some((p) => p.id === parsed.activePlayerId)) {
+            parsed.activePlayerId = parsed.players[0].id;
+          }
+          if (parsed.edition !== 'usa' && parsed.edition !== 'europe') parsed.edition = 'usa';
+          if (parsed.view !== 'scoring' && parsed.view !== 'leaderboard') parsed.view = 'scoring';
+          if (typeof parsed.ticketSignPositive !== 'boolean') parsed.ticketSignPositive = true;
+          return parsed;
+        } catch (err) {
+          console.warn('Could not load saved state:', err);
+          return getDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.warn('Could not save state:', err);
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-msg');
+        if (!toast || !toastMsg) return;
+        toastMsg.textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 1600);
+      }
+
+      function getColorHex(colorId) {
+        const found = TRAIN_COLORS.find((c) => c.id === colorId);
+        return found ? found.hex : '#2C3E50';
+      }
+
+      function getActivePlayer() {
+        return state.players.find((p) => p.id === state.activePlayerId) || state.players[0];
+      }
+
+      // Calculate score breakdown for a player respecting current edition
+      function calculatePlayerScore(player) {
+        let routePts = 0;
+        ROUTE_CONFIG.forEach((cfg) => {
+          if (cfg.europeOnly && state.edition !== 'europe') return;
+          const count = player.routes[cfg.length] || 0;
+          routePts += count * cfg.points;
+        });
+
+        let ticketPts = 0;
+        player.tickets.forEach((t) => {
+          ticketPts += t.completed ? t.value : -t.value;
+        });
+
+        const longestPts = player.longestPath ? 10 : 0;
+        const stationPts = state.edition === 'europe' ? (player.stations || 0) * 4 : 0;
+        const bonusPts = longestPts + stationPts;
+
+        return {
+          routePts,
+          ticketPts,
+          longestPts,
+          stationPts,
+          bonusPts,
+          total: routePts + ticketPts + bonusPts,
+        };
+      }
+
+      // ==================== RENDERING ====================
+
+      function renderEditionToggle() {
+        const btnUsa = document.getElementById('btn-edition-usa');
+        const btnEur = document.getElementById('btn-edition-europe');
+        const isUsa = state.edition === 'usa';
+
+        btnUsa.className = isUsa
+          ? 'flex-1 py-1.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 bg-brass text-navy shadow-sm'
+          : 'flex-1 py-1.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-parchment/70 hover:text-parchment';
+
+        btnEur.className = !isUsa
+          ? 'flex-1 py-1.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 bg-brass text-navy shadow-sm'
+          : 'flex-1 py-1.5 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 text-parchment/70 hover:text-parchment';
+      }
+
+      function renderPlayerTabs() {
+        const container = document.getElementById('player-tabs-container');
+        container.innerHTML = '';
+
+        state.players.forEach((player) => {
+          const isActive = player.id === state.activePlayerId && state.view === 'scoring';
+          const score = calculatePlayerScore(player).total;
+          const colorHex = getColorHex(player.color);
+
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = isActive
+            ? 'btn-press shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-parchment text-navy shadow-sm font-bold text-sm transition-all border border-brass'
+            : 'btn-press shrink-0 flex items-center gap-2 px-3.5 py-2 rounded-xl bg-navy/60 hover:bg-navy text-parchment/90 font-semibold text-sm transition-all border border-white/10';
+
+          tab.innerHTML = `
+            <span class="w-3 h-3 rounded-full shrink-0 ring-1 ring-black/20" style="background-color: ${colorHex}"></span>
+            <span class="truncate max-w-[100px]">${escapeHtml(player.name)}</span>
+            <span class="px-1.5 py-0.5 rounded-md text-xs font-extrabold tabular-nums ${
+              isActive ? 'bg-navy text-parchment' : 'bg-white/15 text-brass-light'
+            }">${score}</span>
+          `;
+
+          tab.addEventListener('click', () => {
+            state.activePlayerId = player.id;
+            state.view = 'scoring';
+            saveState();
+            renderAll();
+          });
+
+          container.appendChild(tab);
+        });
+
+        // Add Player Button (up to 5)
+        if (state.players.length < MAX_PLAYERS) {
+          const addBtn = document.createElement('button');
+          addBtn.type = 'button';
+          addBtn.className = 'btn-press shrink-0 flex items-center gap-1 px-3 py-2 rounded-xl border border-dashed border-brass-light/70 text-brass-light hover:bg-brass/15 text-xs font-bold uppercase tracking-wider transition-all';
+          addBtn.innerHTML = `<span class="text-base leading-none">+</span> Add`;
+          addBtn.addEventListener('click', addPlayer);
+          container.appendChild(addBtn);
+        }
+      }
+
+      function renderActivePlayerCard(player) {
+        const dot = document.getElementById('active-player-dot');
+        const nameInput = document.getElementById('input-player-name');
+        const removeBtn = document.getElementById('btn-remove-player');
+        const colorContainer = document.getElementById('color-picker-container');
+
+        dot.style.backgroundColor = getColorHex(player.color);
+        if (document.activeElement !== nameInput) {
+          nameInput.value = player.name;
+        }
+
+        // Disable remove if only 1 player left
+        removeBtn.disabled = state.players.length <= MIN_PLAYERS;
+        removeBtn.classList.toggle('opacity-25', state.players.length <= MIN_PLAYERS);
+
+        colorContainer.innerHTML = '';
+        TRAIN_COLORS.forEach((c) => {
+          const isSelected = player.color === c.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.ariaLabel = `Select ${c.label} train color`;
+          btn.className = isSelected
+            ? 'btn-press w-7 h-7 rounded-full ring-2 ring-offset-2 ring-navy scale-110 transition-all shadow-sm'
+            : 'btn-press w-7 h-7 rounded-full opacity-70 hover:opacity-100 transition-all';
+          btn.style.backgroundColor = c.hex;
+          btn.addEventListener('click', () => {
+            player.color = c.id;
+            saveState();
+            renderAll();
+          });
+          colorContainer.appendChild(btn);
+        });
+      }
+
+      function renderRoutes(player, breakdown) {
+        document.getElementById('subtotal-routes').textContent = breakdown.routePts;
+        const list = document.getElementById('routes-list');
+        list.innerHTML = '';
+
+        ROUTE_CONFIG.forEach((cfg) => {
+          if (cfg.europeOnly && state.edition !== 'europe') return;
+          const count = player.routes[cfg.length] || 0;
+          const rowPts = count * cfg.points;
+
+          // Mini train car visual dots (capped smoothly)
+          const carDots = Array.from({ length: cfg.length })
+            .map(() => `<span class="inline-block w-2.5 h-1.5 rounded-[2px] opacity-85" style="background-color:${getColorHex(player.color)}"></span>`)
+            .join('');
+
+          const row = document.createElement('div');
+          row.className = 'px-4 py-2.5 flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-bold text-navy text-sm">${cfg.length}-car</span>
+                <span class="text-xs font-semibold text-navy/55">(${cfg.points} pt${cfg.points > 1 ? 's' : ''})</span>
+              </div>
+              <div class="flex items-center gap-0.5 mt-1">${carDots}</div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right w-12 mr-1">
+                <span class="text-sm font-bold tabular-nums ${rowPts > 0 ? 'text-brass-dark' : 'text-navy/35'}">${rowPts > 0 ? '+' + rowPts : '0'}</span>
+              </div>
+
+              <button
+                type="button"
+                data-route-dec="${cfg.length}"
+                class="btn-press w-11 h-11 rounded-xl bg-parchment hover:bg-parchment-dark border border-parchment-dark text-navy font-bold text-xl flex items-center justify-center transition-colors ${count === 0 ? 'opacity-40' : ''}"
+                aria-label="Remove ${cfg.length}-car route"
+              >−</button>
+
+              <span class="w-7 text-center font-extrabold text-base text-navy tabular-nums">${count}</span>
+
+              <button
+                type="button"
+                data-route-inc="${cfg.length}"
+                class="btn-press w-11 h-11 rounded-xl bg-navy hover:bg-navy-light text-white font-bold text-xl flex items-center justify-center transition-colors shadow-sm"
+                aria-label="Add ${cfg.length}-car route"
+              >+</button>
+            </div>
+          `;
+
+          row.querySelector('[data-route-dec]').addEventListener('click', () => {
+            if ((player.routes[cfg.length] || 0) > 0) {
+              player.routes[cfg.length]--;
+              saveState();
+              renderAll();
+            }
+          });
+
+          row.querySelector('[data-route-inc]').addEventListener('click', () => {
+            player.routes[cfg.length] = (player.routes[cfg.length] || 0) + 1;
+            saveState();
+            renderAll();
+          });
+
+          list.appendChild(row);
+        });
+      }
+
+      function renderTickets(player, breakdown) {
+        const subtotalEl = document.getElementById('subtotal-tickets');
+        subtotalEl.textContent = (breakdown.ticketPts > 0 ? '+' : '') + breakdown.ticketPts;
+        subtotalEl.className = 'font-bold text-lg tabular-nums ' + (
+          breakdown.ticketPts > 0 ? 'text-emerald-700' :
+          breakdown.ticketPts < 0 ? 'text-red-600' : 'text-navy'
+        );
+
+        // Update sign toggle button
+        const signBtn = document.getElementById('btn-ticket-sign');
+        const signSym = document.getElementById('ticket-sign-symbol');
+        const signLbl = document.getElementById('ticket-sign-label');
+        if (state.ticketSignPositive) {
+          signBtn.className = 'btn-press h-12 px-3 rounded-xl font-bold text-sm flex items-center gap-1.5 border-2 transition-all shrink-0 bg-emerald-50 border-emerald-600 text-emerald-700';
+          signSym.textContent = '+';
+          signLbl.textContent = 'Done';
+        } else {
+          signBtn.className = 'btn-press h-12 px-3 rounded-xl font-bold text-sm flex items-center gap-1.5 border-2 transition-all shrink-0 bg-red-50 border-red-500 text-red-700';
+          signSym.textContent = '−';
+          signLbl.textContent = 'Miss';
+        }
+
+        const list = document.getElementById('tickets-list');
+        list.innerHTML = '';
+
+        if (player.tickets.length === 0) {
+          list.innerHTML = `<p class="text-center text-xs text-navy/45 py-2 italic">No destination tickets added yet.</p>`;
+          return;
+        }
+
+        player.tickets.forEach((ticket) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ' + (
+            ticket.completed
+              ? 'bg-emerald-50/70 border-emerald-200'
+              : 'bg-red-50/70 border-red-200'
+          );
+
+          item.innerHTML = `
+            <button
+              type="button"
+              class="flex items-center gap-2 flex-1 text-left"
+              title="Tap to toggle completed/incomplete"
+            >
+              <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-extrabold text-white shrink-0 ${
+                ticket.completed ? 'bg-emerald-600' : 'bg-red-500'
+              }">${ticket.completed ? '+' : '−'}</span>
+              <span class="font-bold text-sm tabular-nums ${ticket.completed ? 'text-emerald-900' : 'text-red-900'}">
+                ${ticket.completed ? '+' : '−'}${ticket.value} pts
+              </span>
+              <span class="text-xs font-medium ${ticket.completed ? 'text-emerald-700/80' : 'text-red-700/80'}">
+                (${ticket.completed ? 'Completed' : 'Incomplete'})
+              </span>
+            </button>
+            <button
+              type="button"
+              data-del-ticket="${ticket.id}"
+              class="btn-press p-1.5 rounded-lg text-navy/40 hover:text-red-600 hover:bg-white/70 transition-colors"
+              aria-label="Delete ticket"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          `;
+
+          // Tap ticket row to flip completed/incomplete
+          item.querySelector('button').addEventListener('click', () => {
+            ticket.completed = !ticket.completed;
+            saveState();
+            renderAll();
+          });
+
+          // Delete button
+          item.querySelector('[data-del-ticket]').addEventListener('click', () => {
+            player.tickets = player.tickets.filter((t) => t.id !== ticket.id);
+            saveState();
+            renderAll();
+          });
+
+          list.appendChild(item);
+        });
+      }
+
+      function renderBonus(player, breakdown) {
+        document.getElementById('subtotal-bonus').textContent = breakdown.bonusPts;
+
+        // Longest Continuous Path
+        const longestBtn = document.getElementById('btn-toggle-longest');
+        if (player.longestPath) {
+          longestBtn.className = 'btn-press px-4 py-2.5 rounded-xl font-bold text-sm border-2 transition-all shrink-0 flex items-center gap-1.5 bg-brass text-navy border-brass-dark shadow-sm';
+          longestBtn.innerHTML = `<span>✓</span><span>+10 pts</span>`;
+        } else {
+          longestBtn.className = 'btn-press px-4 py-2.5 rounded-xl font-bold text-sm border-2 transition-all shrink-0 flex items-center gap-1.5 bg-parchment text-navy/70 border-parchment-dark hover:border-brass';
+          longestBtn.innerHTML = `<span>Off</span>`;
+        }
+
+        // Stations row (Europe mode only)
+        const stationsRow = document.getElementById('row-stations');
+        if (state.edition === 'europe') {
+          stationsRow.classList.remove('hidden');
+          document.getElementById('station-count').textContent = player.stations;
+          document.getElementById('station-pts').textContent = '+' + (player.stations * 4);
+          document.getElementById('btn-station-dec').classList.toggle('opacity-40', player.stations <= 0);
+          document.getElementById('btn-station-inc').classList.toggle('opacity-40', player.stations >= 3);
+        } else {
+          stationsRow.classList.add('hidden');
+        }
+      }
+
+      function renderLeaderboard() {
+        document.getElementById('leaderboard-edition-label').textContent =
+          state.edition === 'europe' ? 'Europe Edition' : 'Standard (USA) Edition';
+
+        const ranked = state.players
+          .map((player) => ({
+            player,
+            score: calculatePlayerScore(player),
+          }))
+          .sort((a, b) => b.score.total - a.score.total);
+
+        const topScore = ranked.length > 0 ? ranked[0].score.total : 0;
+        const container = document.getElementById('leaderboard-list');
+        container.innerHTML = '';
+
+        let currentRank = 1;
+        ranked.forEach((entry, idx) => {
+          if (idx > 0 && entry.score.total < ranked[idx - 1].score.total) {
+            currentRank = idx + 1;
+          }
+          const isWinner = entry.score.total === topScore && topScore > 0;
+          const colorHex = getColorHex(entry.player.color);
+
+          const card = document.createElement('div');
+          card.className = isWinner
+            ? 'bg-white rounded-2xl p-4 shadow-card-lg border-2 border-brass relative overflow-hidden'
+            : 'bg-white rounded-2xl p-4 shadow-card border border-parchment-dark';
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center font-serif font-bold text-base shrink-0 ${
+                  isWinner ? 'bg-brass text-navy shadow-sm' : 'bg-parchment-dark text-navy'
+                }">
+                  ${isWinner ? '🏆' : currentRank}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${colorHex}"></span>
+                    <span class="font-serif font-bold text-lg text-navy truncate">${escapeHtml(entry.player.name)}</span>
+                  </div>
+                  ${isWinner ? '<span class="text-[11px] font-bold uppercase tracking-wider text-brass-dark">Winner!</span>' : ''}
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="text-3xl font-extrabold text-navy tabular-nums leading-none">${entry.score.total}</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-navy/50">Total pts</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mt-3 pt-3 ticket-divider text-center">
+              <div class="bg-parchment/70 rounded-xl py-1.5 px-2">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-navy/55">Routes</div>
+                <div class="font-bold text-sm text-navy tabular-nums">${entry.score.routePts}</div>
+              </div>
+              <div class="bg-parchment/70 rounded-xl py-1.5 px-2">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-navy/55">Tickets</div>
+                <div class="font-bold text-sm tabular-nums ${
+                  entry.score.ticketPts > 0 ? 'text-emerald-700' :
+                  entry.score.ticketPts < 0 ? 'text-red-600' : 'text-navy'
+                }">${entry.score.ticketPts > 0 ? '+' : ''}${entry.score.ticketPts}</div>
+              </div>
+              <div class="bg-parchment/70 rounded-xl py-1.5 px-2">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-navy/55">Bonus</div>
+                <div class="font-bold text-sm text-navy tabular-nums">${entry.score.bonusPts}</div>
+              </div>
+            </div>
+          `;
+
+          // Tap card to jump to that player's scoring sheet
+          card.addEventListener('click', () => {
+            state.activePlayerId = entry.player.id;
+            state.view = 'scoring';
+            saveState();
+            renderAll();
+          });
+
+          container.appendChild(card);
+        });
+      }
+
+      function renderBottomBar(player, breakdown) {
+        document.getElementById('bottom-player-dot').style.backgroundColor = getColorHex(player.color);
+        document.getElementById('bottom-player-name').textContent = player.name;
+        document.getElementById('bottom-player-score').textContent = breakdown.total;
+
+        const toggleLbl = document.getElementById('toggle-view-label');
+        const toggleIcon = document.getElementById('toggle-view-icon');
+        if (state.view === 'scoring') {
+          toggleLbl.textContent = 'Leaderboard';
+          toggleIcon.innerHTML = `
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          `;
+        } else {
+          toggleLbl.textContent = 'Scoring';
+          toggleIcon.innerHTML = `
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          `;
+        }
+      }
+
+      function renderAll() {
+        const player = getActivePlayer();
+        const breakdown = calculatePlayerScore(player);
+
+        renderEditionToggle();
+        renderPlayerTabs();
+
+        const viewScoring = document.getElementById('view-scoring');
+        const viewLeaderboard = document.getElementById('view-leaderboard');
+
+        if (state.view === 'scoring') {
+          viewScoring.classList.remove('hidden');
+          viewLeaderboard.classList.add('hidden');
+          renderActivePlayerCard(player);
+          renderRoutes(player, breakdown);
+          renderTickets(player, breakdown);
+          renderBonus(player, breakdown);
+        } else {
+          viewScoring.classList.add('hidden');
+          viewLeaderboard.classList.remove('hidden');
+          renderLeaderboard();
+        }
+
+        renderBottomBar(player, breakdown);
+      }
+
+      // ==================== ACTIONS ====================
+
+      function addPlayer() {
+        if (state.players.length >= MAX_PLAYERS) return;
+        const usedColors = state.players.map((p) => p.color);
+        const nextColorObj = TRAIN_COLORS.find((c) => !usedColors.includes(c.id)) || TRAIN_COLORS[0];
+        const newId = 'p' + Date.now();
+        const newPlayer = createPlayer(newId, `Player ${state.players.length + 1}`, nextColorObj.id);
+        state.players.push(newPlayer);
+        state.activePlayerId = newId;
+        state.view = 'scoring';
+        saveState();
+        renderAll();
+        showToast(`${newPlayer.name} added`);
+      }
+
+      function addTicket(val) {
+        const num = parseInt(val, 10);
+        if (isNaN(num) || num <= 0 || num > 99) return;
+        const player = getActivePlayer();
+        player.tickets.push({
+          id: 't' + Date.now() + Math.random().toString(36).slice(2, 6),
+          value: num,
+          completed: state.ticketSignPositive,
+        });
+        saveState();
+        renderAll();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+
+      // Edition Toggle
+      document.getElementById('btn-edition-usa').addEventListener('click', () => {
+        if (state.edition === 'usa') return;
+        state.edition = 'usa';
+        saveState();
+        renderAll();
+        showToast('Standard (USA) mode');
+      });
+
+      document.getElementById('btn-edition-europe').addEventListener('click', () => {
+        if (state.edition === 'europe') return;
+        state.edition = 'europe';
+        saveState();
+        renderAll();
+        showToast('Europe mode enabled');
+      });
+
+      // Player Name Input
+      document.getElementById('input-player-name').addEventListener('input', (e) => {
+        const player = getActivePlayer();
+        player.name = e.target.value || 'Player';
+        saveState();
+        renderPlayerTabs();
+        renderBottomBar(player, calculatePlayerScore(player));
+      });
+
+      // Remove Player
+      document.getElementById('btn-remove-player').addEventListener('click', () => {
+        if (state.players.length <= MIN_PLAYERS) return;
+        const player = getActivePlayer();
+        state.players = state.players.filter((p) => p.id !== player.id);
+        state.activePlayerId = state.players[0].id;
+        saveState();
+        renderAll();
+        showToast(`Removed ${player.name}`);
+      });
+
+      // Ticket Sign Toggle
+      document.getElementById('btn-ticket-sign').addEventListener('click', () => {
+        state.ticketSignPositive = !state.ticketSignPositive;
+        saveState();
+        renderTickets(getActivePlayer(), calculatePlayerScore(getActivePlayer()));
+      });
+
+      // Add Ticket Button & Enter key
+      const ticketInput = document.getElementById('input-ticket-value');
+      document.getElementById('btn-add-ticket').addEventListener('click', () => {
+        addTicket(ticketInput.value);
+        ticketInput.value = '';
+        ticketInput.focus();
+      });
+      ticketInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          addTicket(ticketInput.value);
+          ticketInput.value = '';
+        }
+      });
+
+      // Ticket Preset Buttons
+      document.querySelectorAll('.ticket-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          addTicket(btn.getAttribute('data-preset'));
+        });
+      });
+
+      // Longest Path Toggle
+      document.getElementById('btn-toggle-longest').addEventListener('click', () => {
+        const player = getActivePlayer();
+        player.longestPath = !player.longestPath;
+        saveState();
+        renderAll();
+      });
+
+      // Stations Stepper (Europe mode)
+      document.getElementById('btn-station-dec').addEventListener('click', () => {
+        const player = getActivePlayer();
+        if (player.stations > 0) {
+          player.stations--;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('btn-station-inc').addEventListener('click', () => {
+        const player = getActivePlayer();
+        if (player.stations < 3) {
+          player.stations++;
+          saveState();
+          renderAll();
+        }
+      });
+
+      // View Toggle (Scoring <-> Leaderboard)
+      document.getElementById('btn-toggle-view').addEventListener('click', () => {
+        state.view = state.view === 'scoring' ? 'leaderboard' : 'scoring';
+        saveState();
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Reset Modal Controls
+      const modalReset = document.getElementById('modal-reset');
+      function openResetModal() {
+        modalReset.classList.remove('hidden');
+        modalReset.classList.add('flex');
+      }
+      function closeResetModal() {
+        modalReset.classList.add('hidden');
+        modalReset.classList.remove('flex');
+      }
+
+      document.getElementById('btn-open-reset').addEventListener('click', openResetModal);
+      document.getElementById('btn-close-reset').addEventListener('click', closeResetModal);
+      document.getElementById('btn-cancel-reset').addEventListener('click', closeResetModal);
+      modalReset.addEventListener('click', (e) => {
+        if (e.target === modalReset) closeResetModal();
+      });
+
+      document.getElementById('btn-reset-scores-only').addEventListener('click', () => {
+        state.players.forEach((p) => {
+          p.routes = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 8: 0 };
+          p.tickets = [];
+          p.longestPath = false;
+          p.stations = 0;
+        });
+        state.view = 'scoring';
+        saveState();
+        renderAll();
+        closeResetModal();
+        showToast('Scores cleared');
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        state = getDefaultState();
+        saveState();
+        renderAll();
+        closeResetModal();
+        showToast('New game started');
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

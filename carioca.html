@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Carioca Scorekeeper</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#070c16',
+              900: '#0f172a',
+              800: '#162033',
+              700: '#1e2c44',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      overflow-x: hidden;
+      background-color: #070c16;
+      color: #f8fafc;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate {
+      animation: modalIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <div id="app" class="mx-auto max-w-md min-h-screen flex flex-col pb-24">
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-surface-950/90 backdrop-blur-md border-b border-slate-800/80 px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center text-surface-950 font-black text-base shadow-lg shadow-emerald-500/20 shrink-0">
+            ♠
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold tracking-tight text-white leading-none">Carioca</h1>
+            <p class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">Lowest score wins • Auto-saved</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="addPlayerTopBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-surface-800 hover:bg-surface-700 active:scale-95 text-xs font-semibold text-emerald-300 border border-slate-700/70 transition"
+          >
+            + Player
+          </button>
+          <button
+            id="openResetBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-xl bg-surface-800 hover:bg-rose-950/70 active:scale-95 text-xs font-semibold text-rose-300 border border-slate-700/70 hover:border-rose-500/40 transition"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Round Spotlight (No extra sub-heading under contract) -->
+      <div class="rounded-2xl bg-gradient-to-b from-surface-800/95 to-surface-900 border border-slate-700/70 px-3 py-2.5 shadow-inner">
+        <div class="flex items-center justify-between gap-2">
+          <button
+            id="prevRoundBtn"
+            type="button"
+            aria-label="Previous Round"
+            class="w-10 h-10 rounded-xl bg-surface-950/75 hover:bg-surface-700 disabled:opacity-35 disabled:pointer-events-none active:scale-95 flex items-center justify-center text-slate-200 border border-slate-700/60 transition shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="text-center flex-1 min-w-0">
+            <div id="activeRoundLabel" class="text-[11px] uppercase tracking-widest font-bold text-emerald-400">
+              Round 1 of 9
+            </div>
+            <div id="activeRoundContract" class="text-xl font-black text-white tracking-tight leading-snug truncate">
+              2 Trios
+            </div>
+          </div>
+
+          <button
+            id="nextRoundBtn"
+            type="button"
+            aria-label="Next Round"
+            class="w-10 h-10 rounded-xl bg-surface-950/75 hover:bg-surface-700 disabled:opacity-35 disabled:pointer-events-none active:scale-95 flex items-center justify-center text-slate-200 border border-slate-700/60 transition shrink-0"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Horizontal Quick-Jump Round Pills -->
+        <div id="roundPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pt-1"></div>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 px-4 pt-3.5 space-y-3.5">
+      <!-- Tab 1: Current Round / Players -->
+      <section id="viewRound" class="space-y-3">
+        <!-- Standings Strip -->
+        <div id="leaderBanner" class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-base shrink-0">🏆</span>
+            <div class="text-xs min-w-0">
+              <span class="text-emerald-300 font-bold">Leader: </span>
+              <span id="leaderNames" class="text-white font-semibold truncate"></span>
+            </div>
+          </div>
+          <span id="leaderScore" class="text-xs font-extrabold text-emerald-300 tabular-nums shrink-0">0 pts</span>
+        </div>
+
+        <!-- Player Cards List -->
+        <div id="playerCardsList" class="space-y-2.5"></div>
+
+        <!-- Add Player Inline Action -->
+        <button
+          id="addPlayerCardBtn"
+          type="button"
+          class="w-full py-3 rounded-2xl border border-dashed border-slate-700 hover:border-emerald-500/50 bg-surface-900/60 hover:bg-surface-900 text-sm font-semibold text-slate-300 hover:text-emerald-300 active:scale-[0.99] transition"
+        >
+          + Add Another Player
+        </button>
+      </section>
+
+      <!-- Tab 2: Full 9-Round Sheet -->
+      <section id="viewSheet" class="hidden space-y-3">
+        <div class="rounded-2xl bg-surface-900 border border-slate-800 overflow-hidden shadow-lg">
+          <div class="px-3.5 py-2.5 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">Full 9-Round Score Sheet</h2>
+            <span class="text-[11px] text-slate-400">Tap any cell to edit</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table id="sheetTable" class="w-full border-collapse text-xs tabular-nums"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Scoring & House Rules -->
+      <section id="viewRules" class="hidden space-y-3">
+        <!-- Card Scoring -->
+        <div class="rounded-2xl bg-surface-900 border border-slate-800 p-4 space-y-3">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Card Scoring Values
+          </h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="rounded-xl bg-surface-800/80 border border-slate-700/60 p-3">
+              <div class="text-[11px] text-slate-400 font-medium">Number Cards</div>
+              <div class="text-lg font-black text-white mt-0.5">2 – 10</div>
+              <div class="text-xs text-emerald-400 font-semibold mt-0.5">Face value</div>
+            </div>
+            <div class="rounded-xl bg-surface-800/80 border border-slate-700/60 p-3">
+              <div class="text-[11px] text-slate-400 font-medium">Face Cards</div>
+              <div class="text-lg font-black text-white mt-0.5">J, Q, K</div>
+              <div class="text-xs text-amber-400 font-semibold mt-0.5">10 pts each</div>
+            </div>
+            <div class="rounded-xl bg-surface-800/80 border border-slate-700/60 p-3">
+              <div class="text-[11px] text-slate-400 font-medium">Ace</div>
+              <div class="text-lg font-black text-white mt-0.5">A</div>
+              <div class="text-xs text-sky-400 font-semibold mt-0.5">20 pts each</div>
+            </div>
+            <div class="rounded-xl bg-surface-800/80 border border-slate-700/60 p-3">
+              <div class="text-[11px] text-slate-400 font-medium">Joker</div>
+              <div class="text-lg font-black text-white mt-0.5">★ Joker</div>
+              <div class="text-xs text-rose-400 font-semibold mt-0.5">50 pts each</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- House Rules & Examples -->
+        <div class="rounded-2xl bg-surface-900 border border-slate-800 p-4 space-y-2.5">
+          <h2 class="text-sm font-bold text-white flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            House Rules &amp; Examples
+          </h2>
+
+          <div class="rounded-xl bg-surface-800/75 border border-slate-700/60 p-3 space-y-1">
+            <div class="text-xs font-bold text-white">Trio (T) — Same Number, Mixed Suits</div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              Three cards of the same number with mixed suits.
+            </p>
+            <div class="text-xs font-semibold text-emerald-300 pt-0.5">
+              Example: 7♠ 7♥ 7♦
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-surface-800/75 border border-slate-700/60 p-3 space-y-1">
+            <div class="text-xs font-bold text-white">Escala (E) — Run of 4 Same Suit</div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              A run of 4 cards in the same suit. Aces can connect King and 2.
+            </p>
+            <div class="text-xs font-semibold text-emerald-300 pt-0.5">
+              Examples: Q♠ K♠ A♠ 2♠
+            </div>
+          </div>
+        </div>
+
+        <!-- Round Contracts Reference -->
+        <div class="rounded-2xl bg-surface-900 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+              9 Round Contracts
+            </h2>
+            <span class="text-[11px] text-slate-400">T = Trio • E = Escala</span>
+          </div>
+          <div id="rulesRoundsList" class="divide-y divide-slate-800/80 text-xs"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-surface-950/95 backdrop-blur-md border-t border-slate-800/90">
+      <div class="mx-auto max-w-md grid grid-cols-3 gap-1 px-2 py-2">
+        <button
+          data-tab="round"
+          type="button"
+          class="nav-tab py-2 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 transition bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        >
+          <span>Round</span>
+          <span class="text-[10px] font-medium opacity-80">Players</span>
+        </button>
+        <button
+          data-tab="sheet"
+          type="button"
+          class="nav-tab py-2 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 transition text-slate-400 hover:text-slate-200 border border-transparent"
+        >
+          <span>9-Round</span>
+          <span class="text-[10px] font-medium opacity-80">Full Sheet</span>
+        </button>
+        <button
+          data-tab="rules"
+          type="button"
+          class="nav-tab py-2 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 transition text-slate-400 hover:text-slate-200 border border-transparent"
+        >
+          <span>Scoring</span>
+          <span class="text-[10px] font-medium opacity-80">&amp; Rules</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Score Entry Modal -->
+  <div id="scoreModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="modal-animate w-full max-w-md rounded-t-3xl sm:rounded-3xl bg-surface-900 border border-slate-700/80 p-4 pb-6 shadow-2xl space-y-3.5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <div id="modalSubtitle" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400"></div>
+          <h3 id="modalPlayerName" class="text-lg font-extrabold text-white"></h3>
+        </div>
+        <button
+          id="closeScoreModal"
+          type="button"
+          aria-label="Close"
+          class="w-9 h-9 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 flex items-center justify-center font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Direct Score Input + 0 (Out!) -->
+      <div class="flex items-stretch gap-2">
+        <div class="flex-1">
+          <label for="scoreInput" class="block text-[11px] text-slate-400 font-medium mb-1">Points this round</label>
+          <input
+            id="scoreInput"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            placeholder="0"
+            class="w-full rounded-xl bg-surface-950 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-xl font-black text-white tabular-nums"
+          />
+        </div>
+        <button
+          id="outZeroBtn"
+          type="button"
+          class="self-end px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-400/50 text-emerald-300 font-extrabold text-sm"
+        >
+          0 (Out!)
+        </button>
+      </div>
+
+      <!-- Quick Card Counter -->
+      <div class="rounded-2xl bg-surface-950/80 border border-slate-800 p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-slate-200">
+            Card Counter: <span id="calcTotal" class="text-emerald-400 tabular-nums">0</span> pts
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="calcUndoBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-[11px] font-semibold text-slate-200 border border-slate-700 disabled:opacity-40"
+            >
+              Undo
+            </button>
+            <button
+              id="calcClearBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-surface-800 hover:bg-surface-700 text-[11px] font-semibold text-rose-300 border border-slate-700"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+
+        <div id="calcHistory" class="text-[11px] text-slate-400 min-h-[16px] truncate"></div>
+
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-pts="50" data-label="Joker" type="button" class="calc-btn py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 text-xs font-bold active:scale-95">
+            ★ Joker +50
+          </button>
+          <button data-pts="20" data-label="Ace" type="button" class="calc-btn py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-200 text-xs font-bold active:scale-95">
+            Ace +20
+          </button>
+          <button data-pts="10" data-label="J/Q/K" type="button" class="calc-btn py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-bold active:scale-95">
+            J/Q/K +10
+          </button>
+        </div>
+
+        <div class="grid grid-cols-9 gap-1">
+          <button data-pts="2" data-label="2" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">2</button>
+          <button data-pts="3" data-label="3" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">3</button>
+          <button data-pts="4" data-label="4" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">4</button>
+          <button data-pts="5" data-label="5" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">5</button>
+          <button data-pts="6" data-label="6" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">6</button>
+          <button data-pts="7" data-label="7" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">7</button>
+          <button data-pts="8" data-label="8" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">8</button>
+          <button data-pts="9" data-label="9" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">9</button>
+          <button data-pts="10" data-label="10" type="button" class="calc-btn py-2 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-100 active:scale-95">10</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button
+          id="clearCellBtn"
+          type="button"
+          class="px-3.5 py-3 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-300 border border-slate-700"
+        >
+          Clear
+        </button>
+        <button
+          id="saveScoreBtn"
+          type="button"
+          class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-surface-950 text-sm font-black shadow-lg shadow-emerald-500/20"
+        >
+          Save Score
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Add / Rename Modal -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="modal-animate w-full max-w-sm rounded-3xl bg-surface-900 border border-slate-700/80 p-5 shadow-2xl space-y-4">
+      <h3 id="playerModalTitle" class="text-base font-extrabold text-white">Add Player</h3>
+      <input
+        id="playerNameInput"
+        type="text"
+        maxlength="18"
+        placeholder="Player name"
+        class="w-full rounded-xl bg-surface-950 border border-slate-700 focus:border-emerald-400 focus:outline-none px-3.5 py-2.5 text-sm font-semibold text-white"
+      />
+      <div class="flex items-center justify-between gap-2">
+        <button
+          id="deletePlayerBtn"
+          type="button"
+          class="hidden px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 text-xs font-bold"
+        >
+          Remove
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button
+            id="cancelPlayerModal"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 text-xs font-bold"
+          >
+            Cancel
+          </button>
+          <button
+            id="savePlayerBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-surface-950 text-xs font-black"
+          >
+            Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Options Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="modal-animate w-full max-w-sm rounded-3xl bg-surface-900 border border-slate-700/80 p-5 shadow-2xl space-y-3.5">
+      <h3 class="text-base font-extrabold text-white">Reset Game</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Choose whether to clear scores only or start completely fresh with default players.
+      </p>
+      <div class="space-y-2">
+        <button
+          id="resetScoresOnlyBtn"
+          type="button"
+          class="w-full py-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 text-xs font-extrabold"
+        >
+          Reset Scores Only (Keep Players)
+        </button>
+        <button
+          id="resetFreshBtn"
+          type="button"
+          class="w-full py-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 text-xs font-extrabold"
+        >
+          Start Completely Fresh
+        </button>
+      </div>
+      <button
+        id="cancelResetModal"
+        type="button"
+        class="w-full py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-slate-300 text-xs font-bold"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'carioca_scorekeeper_v1';
+
+      // Exact 9-round contracts (Round 7: 3E, Round 8: 4T)
+      const ROUNDS = [
+        { id: 1, code: '2T', desc: '2 Trios' },
+        { id: 2, code: '1T 1E', desc: '1 Trio + 1 Escala' },
+        { id: 3, code: '2E', desc: '2 Escalas' },
+        { id: 4, code: '3T', desc: '3 Trios' },
+        { id: 5, code: '2T 1E', desc: '2 Trios + 1 Escala' },
+        { id: 6, code: '2E 1T', desc: '2 Escalas + 1 Trio' },
+        { id: 7, code: '3E', desc: '3 Escalas' },
+        { id: 8, code: '4T', desc: '4 Trios' },
+        { id: 9, code: 'Full', desc: 'Full Hand' }
+      ];
+
+      function createDefaultState() {
+        return {
+          currentRound: 0,
+          activeTab: 'round',
+          players: [
+            { id: 'p1', name: 'Player 1', scores: Array(9).fill(null) },
+            { id: 'p2', name: 'Player 2', scores: Array(9).fill(null) },
+            { id: 'p3', name: 'Player 3', scores: Array(9).fill(null) },
+            { id: 'p4', name: 'Player 4', scores: Array(9).fill(null) }
+          ]
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.players) || parsed.players.length === 0) {
+            return createDefaultState();
+          }
+          const players = parsed.players.map((p, idx) => ({
+            id: p.id || `p_${Date.now()}_${idx}`,
+            name: String(p.name || `Player ${idx + 1}`).slice(0, 18),
+            scores: Array.from({ length: 9 }, (_, r) => {
+              const v = Array.isArray(p.scores) ? p.scores[r] : null;
+              return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.round(v)) : null;
+            })
+          }));
+          const currentRound = Math.min(8, Math.max(0, Number(parsed.currentRound) || 0));
+          const activeTab = ['round', 'sheet', 'rules'].includes(parsed.activeTab) ? parsed.activeTab : 'round';
+          return { currentRound, activeTab, players };
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      let state = loadState();
+      let modalTarget = { playerId: null, roundIdx: 0 };
+      let editingPlayerId = null;
+      let calcStack = [];
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Ignore storage quota errors in restricted contexts
+        }
+      }
+
+      function getTotal(player) {
+        return player.scores.reduce((sum, v) => sum + (v === null ? 0 : v), 0);
+      }
+
+      function getLeaderIds() {
+        if (state.players.length === 0) return new Set();
+        let minTotal = Infinity;
+        state.players.forEach((p) => {
+          const t = getTotal(p);
+          if (t < minTotal) minTotal = t;
+        });
+        const ids = new Set();
+        state.players.forEach((p) => {
+          if (getTotal(p) === minTotal) ids.add(p.id);
+        });
+        return ids;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderHeader() {
+        const round = ROUNDS[state.currentRound];
+        document.getElementById('activeRoundLabel').textContent = `Round ${round.id} of 9`;
+        document.getElementById('activeRoundContract').textContent = round.desc;
+        document.getElementById('prevRoundBtn').disabled = state.currentRound === 0;
+        document.getElementById('nextRoundBtn').disabled = state.currentRound === ROUNDS.length - 1;
+
+        const pillsEl = document.getElementById('roundPills');
+        pillsEl.innerHTML = ROUNDS.map((r, idx) => {
+          const active = idx === state.currentRound;
+          return `
+            <button
+              type="button"
+              data-round="${idx}"
+              class="round-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+                active
+                  ? 'bg-emerald-500 text-surface-950 shadow-sm'
+                  : 'bg-surface-950/70 text-slate-300 hover:bg-surface-700 border border-slate-700/60'
+              }"
+            >
+              R${r.id} ${r.code}
+            </button>
+          `;
+        }).join('');
+
+        const activePill = pillsEl.querySelector(`[data-round="${state.currentRound}"]`);
+        if (activePill) {
+          activePill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+      }
+
+      function renderTabs() {
+        document.getElementById('viewRound').classList.toggle('hidden', state.activeTab !== 'round');
+        document.getElementById('viewSheet').classList.toggle('hidden', state.activeTab !== 'sheet');
+        document.getElementById('viewRules').classList.toggle('hidden', state.activeTab !== 'rules');
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const isActive = btn.dataset.tab === state.activeTab;
+          btn.className = `nav-tab py-2 rounded-xl text-xs font-bold flex flex-col items-center gap-0.5 transition border ${
+            isActive
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+              : 'text-slate-400 hover:text-slate-200 border-transparent'
+          }`;
+        });
+      }
+
+      function renderRoundView() {
+        const leaders = getLeaderIds();
+        const leaderPlayers = state.players.filter((p) => leaders.has(p.id));
+        const leaderNamesEl = document.getElementById('leaderNames');
+        const leaderScoreEl = document.getElementById('leaderScore');
+
+        if (leaderPlayers.length > 0) {
+          leaderNamesEl.textContent = leaderPlayers.map((p) => p.name).join(' & ');
+          leaderScoreEl.textContent = `${getTotal(leaderPlayers[0])} pts`;
+        } else {
+          leaderNamesEl.textContent = 'No players';
+          leaderScoreEl.textContent = '0 pts';
+        }
+
+        const listEl = document.getElementById('playerCardsList');
+        const rIdx = state.currentRound;
+
+        listEl.innerHTML = state.players.map((p) => {
+          const total = getTotal(p);
+          const roundScore = p.scores[rIdx];
+          const isLeader = leaders.has(p.id);
+          const completedCount = p.scores.filter((s) => s !== null).length;
+
+          return `
+            <div class="rounded-2xl bg-surface-900 border ${
+              isLeader ? 'border-emerald-500/50 shadow-md shadow-emerald-500/5' : 'border-slate-800'
+            } p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-edit-player="${p.id}"
+                    class="text-left text-sm font-extrabold text-white hover:text-emerald-300 truncate"
+                  >
+                    ${escapeHtml(p.name)}
+                  </button>
+                  ${
+                    isLeader
+                      ? '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-extrabold uppercase shrink-0">Leader</span>'
+                      : ''
+                  }
+                </div>
+                <div class="text-xs text-slate-400 mt-0.5 tabular-nums">
+                  Total: <span class="font-bold text-slate-200">${total}</span> • ${completedCount}/9 rounds
+                </div>
+              </div>
+
+              <button
+                type="button"
+                data-score-player="${p.id}"
+                data-score-round="${rIdx}"
+                class="shrink-0 min-w-[84px] px-3.5 py-2.5 rounded-xl border text-right transition active:scale-95 ${
+                  roundScore === null
+                    ? 'bg-surface-800 hover:bg-surface-700 border-slate-700 text-slate-300'
+                    : roundScore === 0
+                      ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300'
+                      : 'bg-surface-950 hover:bg-surface-800 border-slate-700 text-white'
+                }"
+              >
+                <div class="text-[10px] uppercase tracking-wider font-semibold opacity-70">R${rIdx + 1}</div>
+                <div class="text-base font-black tabular-nums leading-tight">
+                  ${roundScore === null ? 'Enter' : roundScore === 0 ? '0 ★' : roundScore}
+                </div>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderSheetView() {
+        const leaders = getLeaderIds();
+        const table = document.getElementById('sheetTable');
+
+        const headerCells = [
+          '<th class="sticky left-0 z-10 bg-surface-800 px-3 py-2.5 text-left font-bold text-slate-200 border-b border-r border-slate-700/70">Round</th>',
+          ...state.players.map((p) => {
+            const isLeader = leaders.has(p.id);
+            return `
+              <th class="px-3 py-2.5 text-center font-extrabold border-b border-slate-700/70 min-w-[78px] ${
+                isLeader ? 'bg-emerald-500/15 text-emerald-300' : 'bg-surface-800 text-white'
+              }">
+                <button type="button" data-edit-player="${p.id}" class="truncate max-w-[76px] hover:underline">
+                  ${escapeHtml(p.name)}
+                </button>
+              </th>
+            `;
+          })
+        ].join('');
+
+        const bodyRows = ROUNDS.map((r, rIdx) => {
+          const isCurrent = rIdx === state.currentRound;
+          const cells = state.players.map((p) => {
+            const val = p.scores[rIdx];
+            return `
+              <td class="p-1 border-b border-slate-800/80 text-center">
+                <button
+                  type="button"
+                  data-score-player="${p.id}"
+                  data-score-round="${rIdx}"
+                  class="w-full py-2 px-1.5 rounded-lg font-bold transition ${
+                    val === null
+                      ? 'text-slate-500 hover:bg-surface-800'
+                      : val === 0
+                        ? 'bg-emerald-500/15 text-emerald-300'
+                        : 'text-slate-100 hover:bg-surface-800'
+                  }"
+                >
+                  ${val === null ? '—' : val}
+                </button>
+              </td>
+            `;
+          }).join('');
+
+          return `
+            <tr class="${isCurrent ? 'bg-emerald-500/5' : ''}">
+              <td class="sticky left-0 z-10 px-3 py-2 border-b border-r border-slate-800/80 font-semibold whitespace-nowrap ${
+                isCurrent ? 'bg-surface-800 text-emerald-300' : 'bg-surface-900 text-slate-200'
+              }">
+                R${r.id} <span class="text-slate-400 font-medium">${r.code}</span>
+              </td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        const totalRow = `
+          <tr class="bg-surface-800/90 font-black">
+            <td class="sticky left-0 z-10 bg-surface-800 px-3 py-2.5 border-r border-slate-700/70 text-white">Total</td>
+            ${state.players.map((p) => {
+              const isLeader = leaders.has(p.id);
+              return `
+                <td class="px-3 py-2.5 text-center ${isLeader ? 'text-emerald-300 bg-emerald-500/15' : 'text-white'}">
+                  ${getTotal(p)}
+                </td>
+              `;
+            }).join('')}
+          </tr>
+        `;
+
+        table.innerHTML = `<thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}${totalRow}</tbody>`;
+      }
+
+      function renderRulesRounds() {
+        const el = document.getElementById('rulesRoundsList');
+        el.innerHTML = ROUNDS.map((r) => `
+          <div class="py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-14 font-extrabold text-emerald-400">Round ${r.id}</span>
+              <span class="font-semibold text-white">${r.desc}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-surface-800 text-slate-300 font-bold border border-slate-700/70">${r.code}</span>
+          </div>
+        `).join('');
+      }
+
+      function renderAll() {
+        renderHeader();
+        renderTabs();
+        renderRoundView();
+        renderSheetView();
+        renderRulesRounds();
+      }
+
+      // Score Modal Logic
+      function openScoreModal(playerId, roundIdx) {
+        const player = state.players.find((p) => p.id === playerId);
+        if (!player) return;
+        modalTarget = { playerId, roundIdx };
+        calcStack = [];
+
+        const round = ROUNDS[roundIdx];
+        document.getElementById('modalSubtitle').textContent = `Round ${round.id} • ${round.desc}`;
+        document.getElementById('modalPlayerName').textContent = player.name;
+
+        const current = player.scores[roundIdx];
+        document.getElementById('scoreInput').value = current === null ? '' : String(current);
+        updateCalcDisplay();
+
+        const modal = document.getElementById('scoreModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.getElementById('scoreInput').focus();
+      }
+
+      function closeScoreModal() {
+        const modal = document.getElementById('scoreModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function updateCalcDisplay() {
+        const total = calcStack.reduce((sum, item) => sum + item.pts, 0);
+        document.getElementById('calcTotal').textContent = String(total);
+        document.getElementById('calcUndoBtn').disabled = calcStack.length === 0;
+        document.getElementById('calcHistory').textContent =
+          calcStack.length > 0 ? calcStack.map((i) => i.label).join(' + ') : 'Tap cards below to sum hand';
+      }
+
+      function applyCalcToInput() {
+        const total = calcStack.reduce((sum, item) => sum + item.pts, 0);
+        document.getElementById('scoreInput').value = String(total);
+        updateCalcDisplay();
+      }
+
+      // Player Modal Logic
+      function openPlayerModal(playerId = null) {
+        editingPlayerId = playerId;
+        const input = document.getElementById('playerNameInput');
+        const deleteBtn = document.getElementById('deletePlayerBtn');
+        const title = document.getElementById('playerModalTitle');
+
+        if (playerId) {
+          const player = state.players.find((p) => p.id === playerId);
+          if (!player) return;
+          title.textContent = 'Rename Player';
+          input.value = player.name;
+          deleteBtn.classList.toggle('hidden', state.players.length <= 1);
+        } else {
+          title.textContent = 'Add Player';
+          input.value = `Player ${state.players.length + 1}`;
+          deleteBtn.classList.add('hidden');
+        }
+
+        const modal = document.getElementById('playerModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        input.focus();
+        input.select();
+      }
+
+      function closePlayerModal() {
+        const modal = document.getElementById('playerModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        editingPlayerId = null;
+      }
+
+      // Event Listeners
+      document.getElementById('prevRoundBtn').addEventListener('click', () => {
+        if (state.currentRound > 0) {
+          state.currentRound -= 1;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('nextRoundBtn').addEventListener('click', () => {
+        if (state.currentRound < ROUNDS.length - 1) {
+          state.currentRound += 1;
+          saveState();
+          renderAll();
+        }
+      });
+
+      document.getElementById('roundPills').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-round]');
+        if (!btn) return;
+        state.currentRound = Number(btn.dataset.round);
+        saveState();
+        renderAll();
+      });
+
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderTabs();
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        const scoreBtn = e.target.closest('[data-score-player]');
+        if (scoreBtn) {
+          openScoreModal(scoreBtn.dataset.scorePlayer, Number(scoreBtn.dataset.scoreRound));
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-player]');
+        if (editBtn) {
+          openPlayerModal(editBtn.dataset.editPlayer);
+        }
+      });
+
+      document.getElementById('closeScoreModal').addEventListener('click', closeScoreModal);
+      document.getElementById('outZeroBtn').addEventListener('click', () => {
+        calcStack = [];
+        document.getElementById('scoreInput').value = '0';
+        updateCalcDisplay();
+      });
+
+      document.querySelectorAll('.calc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          calcStack.push({ pts: Number(btn.dataset.pts), label: btn.dataset.label });
+          applyCalcToInput();
+        });
+      });
+
+      document.getElementById('calcUndoBtn').addEventListener('click', () => {
+        calcStack.pop();
+        applyCalcToInput();
+      });
+
+      document.getElementById('calcClearBtn').addEventListener('click', () => {
+        calcStack = [];
+        document.getElementById('scoreInput').value = '';
+        updateCalcDisplay();
+      });
+
+      document.getElementById('clearCellBtn').addEventListener('click', () => {
+        const player = state.players.find((p) => p.id === modalTarget.playerId);
+        if (player) {
+          player.scores[modalTarget.roundIdx] = null;
+          saveState();
+          renderAll();
+        }
+        closeScoreModal();
+      });
+
+      document.getElementById('saveScoreBtn').addEventListener('click', () => {
+        const player = state.players.find((p) => p.id === modalTarget.playerId);
+        if (!player) return;
+        const raw = document.getElementById('scoreInput').value.trim();
+        if (raw === '') {
+          player.scores[modalTarget.roundIdx] = null;
+        } else {
+          const parsed = Math.max(0, Math.round(Number(raw)));
+          player.scores[modalTarget.roundIdx] = Number.isFinite(parsed) ? parsed : 0;
+        }
+        saveState();
+        renderAll();
+        closeScoreModal();
+      });
+
+      document.getElementById('addPlayerTopBtn').addEventListener('click', () => openPlayerModal(null));
+      document.getElementById('addPlayerCardBtn').addEventListener('click', () => openPlayerModal(null));
+      document.getElementById('cancelPlayerModal').addEventListener('click', closePlayerModal);
+
+      document.getElementById('savePlayerBtn').addEventListener('click', () => {
+        const name = document.getElementById('playerNameInput').value.trim().slice(0, 18);
+        if (!name) return;
+        if (editingPlayerId) {
+          const player = state.players.find((p) => p.id === editingPlayerId);
+          if (player) player.name = name;
+        } else {
+          state.players.push({
+            id: `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            name,
+            scores: Array(9).fill(null)
+          });
+        }
+        saveState();
+        renderAll();
+        closePlayerModal();
+      });
+
+      document.getElementById('deletePlayerBtn').addEventListener('click', () => {
+        if (!editingPlayerId || state.players.length <= 1) return;
+        state.players = state.players.filter((p) => p.id !== editingPlayerId);
+        saveState();
+        renderAll();
+        closePlayerModal();
+      });
+
+      // Reset Modal
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('openResetBtn').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('cancelResetModal').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('resetScoresOnlyBtn').addEventListener('click', () => {
+        state.currentRound = 0;
+        state.players.forEach((p) => {
+          p.scores = Array(9).fill(null);
+        });
+        saveState();
+        renderAll();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('resetFreshBtn').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

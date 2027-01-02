@@ -220,31 +220,11 @@
                 <!-- Compact Two-Die Quick Roll Builder with PNG Icons -->
                 <section class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80">
                     <div class="flex items-center justify-between mb-1.5 px-0.5">
-                        <h3 class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Quick Roll Builder</h3>
-                        <button type="button" onclick="clearSelectedDice()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600">Clear</button>
+                        <h3 class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Quick Roll — Tap to Add</h3>
+                        <span class="text-[10px] font-semibold text-slate-400">Single &amp; Doubles</span>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-2 mb-2">
-                        <div>
-                            <p id="die1-label" class="text-[10px] font-extrabold text-center text-slate-500 uppercase tracking-wide mb-1">Die 1</p>
-                            <div id="die1-options" class="grid grid-cols-2 gap-1"></div>
-                        </div>
-                        <div>
-                            <p id="die2-label" class="text-[10px] font-extrabold text-center text-slate-500 uppercase tracking-wide mb-1">Die 2</p>
-                            <div id="die2-options" class="grid grid-cols-2 gap-1"></div>
-                        </div>
-                    </div>
-
-                    <!-- Live Combo Preview Banner -->
-                    <div id="combo-preview-banner" class="rounded-xl p-2 theme-light border theme-border flex items-center justify-between gap-2">
-                        <div class="min-w-0 pl-0.5">
-                            <p id="combo-preview-name" class="text-xs font-extrabold theme-text truncate">Select 2 positions</p>
-                            <p id="combo-preview-sub" class="text-[10px] text-slate-600 truncate">Tap one icon per die</p>
-                        </div>
-                        <button type="button" id="btn-add-roll" onclick="addSelectedRoll()" disabled class="shrink-0 px-3.5 py-2 rounded-xl theme-primary text-white font-extrabold text-xs shadow-sm active:scale-95 transition disabled:opacity-40">
-                            Add Roll
-                        </button>
-                    </div>
+                    <div id="quick-roll-grid" class="grid grid-cols-2 gap-1.5"></div>
                 </section>
 
                 <!-- Instant Bust / Penalty Buttons -->
@@ -719,85 +699,90 @@
             renderDiceBuilder();
         }
 
-        // Creates a compact die button with PNG icon and graceful onerror fallback badge
-        function createDieButton(dieNum, pos) {
+        function createPoseImg(posId, sizeClass) {
             const t = TERMS[state.theme];
-            const isSelected = (dieNum === 1 ? state.selectedDie1 : state.selectedDie2) === pos.id;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'die-btn flex flex-col items-center justify-center p-1.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 min-h-[60px] ' + (isSelected ? 'selected' : '');
-            btn.onclick = function () { selectDie(dieNum, pos.id); };
-
-            const iconWrap = document.createElement('div');
-            iconWrap.className = 'w-7 h-7 flex items-center justify-center mb-0.5';
+            const asset = POSE_ASSETS[state.theme][posId];
+            const wrap = document.createElement('span');
+            wrap.className = 'inline-flex items-center justify-center ' + sizeClass;
 
             const img = document.createElement('img');
-            img.src = t.images[pos.id];
-            img.alt = t.shortLabels[pos.id];
-            img.className = 'w-7 h-7 object-contain pointer-events-none';
+            img.src = encodeURI(asset ? asset.img : t.images[posId]);
+            img.alt = t.shortLabels[posId];
+            img.className = 'w-full h-full object-contain pointer-events-none';
 
             const fallback = document.createElement('span');
             fallback.className = 'hidden text-base leading-none select-none';
-            fallback.textContent = t.fallbacks[pos.id];
+            fallback.textContent = asset ? asset.emoji : t.fallbacks[posId];
 
             img.onerror = function () {
                 img.classList.add('hidden');
                 fallback.classList.remove('hidden');
             };
 
-            iconWrap.appendChild(img);
-            iconWrap.appendChild(fallback);
+            wrap.appendChild(img);
+            wrap.appendChild(fallback);
+            return wrap;
+        }
 
-            const label = document.createElement('span');
-            label.className = 'text-[10px] font-bold leading-tight text-center truncate w-full';
-            label.textContent = t.shortLabels[pos.id];
+        function getQuickRollOptions() {
+            const t = TERMS[state.theme];
+            return [
+                { id: 'sider_down', name: t.sider + ' (Dot Down)', points: 1, icons: ['down'] },
+                { id: 'sider_up', name: t.sider + ' (Dot Up)', points: 1, icons: ['up'] },
+                { id: 'trotter', name: t.trotter, points: 5, icons: ['trotter'] },
+                { id: 'razorback', name: t.razorback, points: 5, icons: ['razorback'] },
+                { id: 'snouter', name: t.snouter, points: 10, icons: ['snouter'] },
+                { id: 'jowler', name: t.jowler, points: 15, icons: ['jowler'] },
+                { id: 'double_trotter', name: t.doubleTrotter, points: 20, icons: ['trotter', 'trotter'] },
+                { id: 'double_razorback', name: t.doubleRazorback, points: 20, icons: ['razorback', 'razorback'] },
+                { id: 'double_snouter', name: t.doubleSnouter, points: 40, icons: ['snouter', 'snouter'] },
+                { id: 'double_jowler', name: t.doubleJowler, points: 60, icons: ['jowler', 'jowler'] }
+            ];
+        }
 
-            const pts = document.createElement('span');
-            pts.className = 'text-[9px] font-semibold opacity-70 leading-none mt-0.5';
-            pts.textContent = pos.pts > 0 ? '+' + pos.pts : 'side';
-
-            btn.appendChild(iconWrap);
-            btn.appendChild(label);
-            btn.appendChild(pts);
-            return btn;
+        function addQuickRoll(name, points) {
+            state.turnRolls.push({ name: name, points: points });
+            state.turnPoints += points;
+            showToast(name + ' (+' + points + ')');
+            saveState();
+            renderGame();
         }
 
         function renderDiceBuilder() {
-            const t = TERMS[state.theme];
-            document.getElementById('die1-label').textContent = t.unit + ' 1';
-            document.getElementById('die2-label').textContent = t.unit + ' 2';
+            const grid = document.getElementById('quick-roll-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
 
-            const d1Box = document.getElementById('die1-options');
-            const d2Box = document.getElementById('die2-options');
-            d1Box.innerHTML = '';
-            d2Box.innerHTML = '';
+            getQuickRollOptions().forEach(function (opt) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'die-btn flex items-center justify-between gap-1.5 p-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 active:scale-95';
+                btn.onclick = function () { addQuickRoll(opt.name, opt.points); };
 
-            DIE_POSITIONS.forEach(function (pos) {
-                d1Box.appendChild(createDieButton(1, pos));
-                d2Box.appendChild(createDieButton(2, pos));
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-1.5 min-w-0';
+
+                const iconGroup = document.createElement('div');
+                iconGroup.className = 'flex items-center shrink-0 ' + (opt.icons.length === 2 ? '-space-x-1.5' : '');
+                opt.icons.forEach(function (posId) {
+                    iconGroup.appendChild(createPoseImg(posId, opt.icons.length === 2 ? 'w-6 h-6' : 'w-7 h-7'));
+                });
+
+                const label = document.createElement('span');
+                label.className = 'text-[11px] font-bold leading-tight text-left truncate';
+                label.textContent = opt.name;
+
+                left.appendChild(iconGroup);
+                left.appendChild(label);
+
+                const pts = document.createElement('span');
+                pts.className = 'shrink-0 px-1.5 py-0.5 rounded-lg theme-light theme-text text-[10px] font-extrabold';
+                pts.textContent = '+' + opt.points;
+
+                btn.appendChild(left);
+                btn.appendChild(pts);
+                grid.appendChild(btn);
             });
-
-            const previewName = document.getElementById('combo-preview-name');
-            const previewSub = document.getElementById('combo-preview-sub');
-            const addBtn = document.getElementById('btn-add-roll');
-
-            const calc = calculateRoll(state.selectedDie1, state.selectedDie2);
-            if (!calc) {
-                previewName.textContent = 'Select 2 positions';
-                previewSub.textContent = 'Tap one icon per ' + t.unit.toLowerCase();
-                addBtn.disabled = true;
-                addBtn.textContent = 'Add Roll';
-            } else if (calc.isBust) {
-                previewName.textContent = calc.name + ' (Bust!)';
-                previewSub.textContent = 'Opposite sides — lose turn points';
-                addBtn.disabled = false;
-                addBtn.textContent = 'Apply Bust';
-            } else {
-                previewName.textContent = calc.name + ' · +' + calc.points + ' pts';
-                previewSub.textContent = 'Adds to unbanked turn points';
-                addBtn.disabled = false;
-                addBtn.textContent = '+' + calc.points + ' Add';
-            }
         }
 
         function addSelectedRoll() {

@@ -2,21 +2,19 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pass the Pigs &amp; Pugs Scorekeeper</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        /* Base typography & touch polish */
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-tap-highlight-color: transparent;
-            transition: background-color 0.25s ease;
         }
 
-        /* Theme color tokens */
+        /* Theme color tokens (Light Mode) */
         body.theme-pigs {
             --bg: #fff1f2;
             --surface: #ffffff;
@@ -24,8 +22,8 @@
             --primary-dark: #be123c;
             --primary-light: #ffe4e6;
             --primary-border: #fda4af;
-            --accent-text: #9f1239;
-            --banner-bg: #881337;
+            --accent-text: #be123c;
+            --banner-bg: #be123c;
         }
         body.theme-pugs {
             --bg: #fffbeb;
@@ -34,8 +32,8 @@
             --primary-dark: #b45309;
             --primary-light: #fef3c7;
             --primary-border: #fcd34d;
-            --accent-text: #92400e;
-            --banner-bg: #78350f;
+            --accent-text: #b45309;
+            --banner-bg: #b45309;
         }
 
         .theme-bg { background-color: var(--bg); }
@@ -100,15 +98,20 @@
     <div class="w-full max-w-[460px] min-h-screen flex flex-col">
 
         <!-- Sticky Top Leader Banner (visible on Game screen) -->
-        <div id="leader-banner" class="hidden sticky top-0 z-30 theme-banner text-white px-3 py-2 shadow-md">
+        <div id="leader-banner" class="hidden sticky top-0 z-30 theme-banner text-white px-3 py-2 shadow-md border-b border-white/15">
             <div class="flex items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <span class="text-sm shrink-0">👑</span>
                     <span id="leader-text" class="font-extrabold truncate">Leading: Player 1 — 0 pts</span>
                 </div>
-                <span id="leader-gap" class="shrink-0 bg-white/15 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-tight">
+                <span id="leader-gap" class="shrink-0 bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold tracking-tight">
                     Goal: 100
                 </span>
+            </div>
+            <div id="final-round-banner" class="hidden mt-1.5 pt-1.5 border-t border-white/20 text-center">
+                <p id="final-round-text" class="text-[11px] font-extrabold text-amber-200 tracking-wide leading-tight">
+                    🔥FINAL ROUND! Player needs <span class="text-sm font-black text-white">0</span> to win
+                </p>
             </div>
         </div>
 
@@ -118,7 +121,7 @@
                 <div class="flex items-center gap-1.5 min-w-0">
                     <span id="header-emoji" class="text-xl select-none">🐷</span>
                     <div class="min-w-0 leading-none">
-                        <h1 id="header-title" class="text-sm sm:text-base font-extrabold tracking-tight truncate">Pass the Pigs</h1>
+                        <h1 id="header-title" class="text-sm sm:text-base font-extrabold tracking-tight truncate text-slate-900">Pass the Pigs</h1>
                         <p class="text-[10px] font-semibold text-slate-500">Scorekeeper</p>
                     </div>
                 </div>
@@ -140,10 +143,10 @@
 
             <!-- SETUP SCREEN -->
             <main id="setup-screen" class="flex-1 flex flex-col gap-2.5">
-                <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+                <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
                     <div class="flex items-center justify-between mb-2.5">
                         <h2 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Players &amp; Turn Order</h2>
-                        <span class="text-[11px] text-slate-400">Min 2 players</span>
+                        <span class="text-[11px] text-slate-500">Min 2 players</span>
                     </div>
 
                     <div id="setup-players-list" class="flex flex-col gap-1.5 mb-2.5"></div>
@@ -153,20 +156,20 @@
                     </button>
                 </section>
 
-                <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80">
+                <section class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200">
                     <label for="target-score-input" class="block text-xs font-extrabold text-slate-800 uppercase tracking-wide mb-2">
                         Target Winning Score
                     </label>
                     <div class="flex items-center gap-2">
                         <button type="button" onclick="adjustTarget(-25)" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-lg active:scale-95 transition">-</button>
-                        <input id="target-score-input" type="number" min="10" max="1000" value="100" onchange="updateTargetScore(this.value)" class="flex-1 h-10 rounded-xl border border-slate-300 text-center text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300">
+                        <input id="target-score-input" type="number" min="10" max="1000" value="100" onchange="updateTargetScore(this.value)" class="flex-1 h-10 rounded-xl bg-slate-50 border border-slate-200 text-center text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300">
                         <button type="button" onclick="adjustTarget(25)" class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-lg active:scale-95 transition">+</button>
                     </div>
                     <div class="flex gap-1.5 mt-2">
-                        <button type="button" onclick="updateTargetScore(50)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95">50</button>
-                        <button type="button" onclick="updateTargetScore(100)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95">100</button>
-                        <button type="button" onclick="updateTargetScore(150)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95">150</button>
-                        <button type="button" onclick="updateTargetScore(200)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-600 active:scale-95">200</button>
+                        <button type="button" onclick="updateTargetScore(50)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700 active:scale-95">50</button>
+                        <button type="button" onclick="updateTargetScore(100)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700 active:scale-95">100</button>
+                        <button type="button" onclick="updateTargetScore(150)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700 active:scale-95">150</button>
+                        <button type="button" onclick="updateTargetScore(200)" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700 active:scale-95">200</button>
                     </div>
                 </section>
 
@@ -176,96 +179,41 @@
             </main>
 
             <!-- GAME SCREEN -->
-            <main id="game-screen" class="hidden flex-1 flex flex-col gap-2.5">
+            <main id="game-screen" class="hidden flex-1 flex flex-col gap-2.5 pb-6">
 
-                <!-- Compact Player Cards with Individual Per-Player History -->
-                <section class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80">
+                <!-- Compact Player Cards with Inline Controls & Individual History -->
+                <section class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200">
                     <div class="flex items-center justify-between mb-1.5 px-0.5">
                         <span class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">
                             Players · Goal <span id="game-target-display">100</span>
                         </span>
-                        <button type="button" onclick="confirmResetToSetup()" class="text-[11px] font-bold text-slate-400 hover:text-slate-600 px-1 py-0.5 rounded">
+                        <button type="button" onclick="confirmResetToSetup()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 px-1 py-0.5 rounded">
                             New Game
                         </button>
                     </div>
-                    <div id="player-cards-list" class="flex flex-col gap-1.5"></div>
-                </section>
-
-                <!-- Active Turn Action Bar -->
-                <section class="bg-white rounded-2xl p-2.5 shadow-sm border theme-border">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <div class="min-w-0">
-                            <p class="text-[10px] font-extrabold uppercase tracking-wide theme-text leading-none">Active Turn</p>
-                            <h2 id="active-player-name" class="text-sm font-extrabold text-slate-900 truncate mt-0.5">Player 1</h2>
-                        </div>
-                        <div class="text-right shrink-0">
-                            <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400 leading-none">Unbanked</p>
-                            <p id="turn-points-display" class="text-xl font-extrabold theme-text leading-tight">0</p>
-                        </div>
-                    </div>
-
-                    <!-- Current Turn Roll Chips -->
-                    <div id="current-turn-rolls" class="flex flex-wrap gap-1 mb-2 min-h-[22px]"></div>
-
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" id="btn-undo-roll" onclick="undoLastRoll()" class="py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs active:scale-95 transition disabled:opacity-40">
-                            Undo Roll
-                        </button>
-                        <button type="button" id="btn-bank-turn" onclick="bankPoints()" class="py-2 rounded-xl theme-primary text-white font-extrabold text-xs shadow-sm active:scale-95 transition disabled:opacity-40">
-                            Bank &amp; End Turn
-                        </button>
-                    </div>
-                </section>
-
-                <!-- Compact Two-Die Quick Roll Builder with PNG Icons -->
-                <section class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80">
-                    <div class="flex items-center justify-between mb-1.5 px-0.5">
-                        <h3 class="text-[11px] font-extrabold uppercase tracking-wide text-slate-500">Quick Roll — Tap to Add</h3>
-                        <span class="text-[10px] font-semibold text-slate-400">Single &amp; Doubles</span>
-                    </div>
-
-                    <div id="quick-roll-grid" class="grid grid-cols-2 gap-1.5"></div>
-                </section>
-
-                <!-- Instant Bust / Penalty Buttons -->
-                <section class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80 mb-3">
-                    <p class="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 mb-1.5 px-0.5">Busts &amp; Penalties</p>
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="triggerBustOut()" class="py-2 px-1 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-[11px] font-bold leading-tight active:scale-95 transition">
-                            <span id="btn-bust-out-label" class="block">Pig Out</span>
-                            <span class="block text-[9px] font-medium opacity-75 mt-0.5">Lose turn</span>
-                        </button>
-                        <button type="button" onclick="confirmOinker()" class="py-2 px-1 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] font-bold leading-tight active:scale-95 transition">
-                            <span id="btn-bust-oinker-label" class="block">Oinker</span>
-                            <span class="block text-[9px] font-medium opacity-75 mt-0.5">Score to 0</span>
-                        </button>
-                        <button type="button" onclick="confirmPiggyback()" class="py-2 px-1 rounded-xl bg-slate-800 border border-slate-900 text-white text-[11px] font-bold leading-tight active:scale-95 transition">
-                            <span id="btn-bust-piggy-label" class="block">Piggyback</span>
-                            <span class="block text-[9px] font-medium opacity-75 mt-0.5">Eliminate</span>
-                        </button>
-                    </div>
+                    <div id="player-cards-list" class="flex flex-col gap-2"></div>
                 </section>
             </main>
         </div>
     </div>
 
     <!-- RULES & SCORING MODAL -->
-    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full max-w-[460px] max-h-[85vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-pop shadow-xl">
-            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-[460px] max-h-[85vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-pop shadow-xl">
+            <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
                 <h2 id="rules-modal-title" class="text-sm font-extrabold text-slate-900">Pass the Pigs Scoring</h2>
                 <button type="button" onclick="closeRulesModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center active:scale-95">✕</button>
             </div>
-            <div id="rules-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs text-slate-700"></div>
-            <div class="p-3 border-t border-slate-100">
+            <div id="rules-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs text-slate-600"></div>
+            <div class="p-3 border-t border-slate-200">
                 <button type="button" onclick="closeRulesModal()" class="w-full py-2.5 rounded-xl theme-primary text-white font-bold text-sm active:scale-95 transition">Got it!</button>
             </div>
         </div>
     </div>
 
     <!-- CONFIRM MODAL -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-[330px] rounded-3xl p-4 shadow-xl animate-pop">
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-[330px] rounded-3xl p-4 shadow-xl animate-pop">
             <h3 id="confirm-title" class="text-sm font-extrabold text-slate-900 mb-1">Are you sure?</h3>
             <p id="confirm-message" class="text-xs text-slate-600 mb-4"></p>
             <div class="grid grid-cols-2 gap-2">
@@ -276,13 +224,13 @@
     </div>
 
     <!-- VICTORY MODAL -->
-    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-[340px] rounded-3xl p-5 text-center shadow-2xl animate-pop">
+    <div id="victory-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white border border-slate-200 w-full max-w-[340px] rounded-3xl p-5 text-center shadow-2xl animate-pop">
             <div class="text-4xl mb-1.5">🏆</div>
             <p class="text-[11px] font-bold uppercase tracking-widest theme-text mb-0.5">Winner!</p>
             <h2 id="victory-winner-name" class="text-xl font-extrabold text-slate-900 mb-0.5">Player 1</h2>
             <p id="victory-winner-score" class="text-xs font-semibold text-slate-500 mb-4">100 points</p>
-            <div id="victory-standings" class="bg-slate-50 rounded-2xl p-2.5 mb-4 text-left space-y-1 max-h-40 overflow-y-auto mini-scroll"></div>
+            <div id="victory-standings" class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 mb-4 text-left space-y-1 max-h-40 overflow-y-auto mini-scroll"></div>
             <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="newGameFromVictory()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs active:scale-95">New Game</button>
                 <button type="button" onclick="rematchGame()" class="py-2.5 rounded-xl theme-primary text-white font-extrabold text-xs active:scale-95">Rematch</button>
@@ -294,9 +242,8 @@
     <div id="toast" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-[11px] font-bold px-3.5 py-2 rounded-full shadow-lg whitespace-nowrap"></div>
 
     <script>
-        const STORAGE_KEY = 'passThePigsPugs_v3';
+        const STORAGE_KEY = 'pass_the_pigs_pugs_state_v1';
 
-        // Exact theme rules, terminology, and relative PNG filenames
         const TERMS = {
             pigs: {
                 title: 'Pass the Pigs',
@@ -430,7 +377,10 @@
             turnPoints: 0,
             turnRolls: [],
             selectedDie1: null,
-            selectedDie2: null
+            selectedDie2: null,
+            finalRoundActive: false,
+            finalRoundTriggerIndex: null,
+            finalRoundRemaining: []
         };
 
         let confirmCallback = null;
@@ -504,10 +454,10 @@
             const pugsBtn = document.getElementById('btn-theme-pugs');
             if (state.theme === 'pigs') {
                 pigsBtn.className = 'px-2 py-1 rounded-md text-[11px] font-bold bg-rose-600 text-white shadow-sm transition';
-                pugsBtn.className = 'px-2 py-1 rounded-md text-[11px] font-bold text-slate-600 transition';
+                pugsBtn.className = 'px-2 py-1 rounded-md text-[11px] font-bold text-slate-500 transition';
             } else {
                 pugsBtn.className = 'px-2 py-1 rounded-md text-[11px] font-bold bg-amber-600 text-white shadow-sm transition';
-                pigsBtn.className = 'px-2 py-1 rounded-md text-[11px] font-bold text-slate-600 transition';
+                pigsBtn.className = 'px-2 py-1 rounded-md text-[11px] font-bold text-slate-500 transition';
             }
         }
 
@@ -547,7 +497,7 @@
                 input.type = 'text';
                 input.value = player.name;
                 input.placeholder = 'Player ' + (idx + 1);
-                input.className = 'flex-1 h-9 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-300';
+                input.className = 'flex-1 h-9 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-300';
                 input.oninput = function () {
                     state.players[idx].name = input.value;
                     saveState();
@@ -559,7 +509,7 @@
                 delBtn.type = 'button';
                 delBtn.textContent = '✕';
                 delBtn.disabled = state.players.length <= 2;
-                delBtn.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-500 text-xs font-bold active:scale-95 disabled:opacity-25 shrink-0';
+                delBtn.className = 'w-9 h-9 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold active:scale-95 disabled:opacity-25 shrink-0';
                 delBtn.onclick = function () { removeSetupPlayer(idx); };
                 row.appendChild(delBtn);
 
@@ -627,6 +577,9 @@
             state.turnRolls = [];
             state.selectedDie1 = null;
             state.selectedDie2 = null;
+            state.finalRoundActive = false;
+            state.finalRoundTriggerIndex = null;
+            state.finalRoundRemaining = [];
             state.screen = 'game';
             saveState();
             renderAll();
@@ -756,7 +709,7 @@
             getQuickRollOptions().forEach(function (opt) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'die-btn flex items-center justify-between gap-1.5 p-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 active:scale-95';
+                btn.className = 'die-btn flex items-center justify-between gap-1.5 p-2 rounded-xl border border-slate-200 bg-white text-slate-800 shadow-sm active:scale-95';
                 btn.onclick = function () { addQuickRoll(opt.name, opt.points); };
 
                 const left = document.createElement('div');
@@ -833,13 +786,74 @@
                 openVictoryModal(activePlayers[0], 'Last player standing!');
                 return true;
             }
-            const winner = state.players.find(function (p) {
-                return !p.eliminated && p.score >= state.targetScore;
+            return false;
+        }
+
+        function finishGameByScore() {
+            const activePlayers = state.players.filter(function (p) { return !p.eliminated; });
+            if (activePlayers.length === 0) return;
+            const sorted = activePlayers.slice().sort(function (a, b) { return b.score - a.score; });
+            const topScore = sorted[0].score;
+            const leaders = sorted.filter(function (p) { return p.score === topScore; });
+            if (leaders.length > 1) {
+                openVictoryModal(
+                    { name: leaders.map(function (p) { return p.name; }).join(' & '), score: topScore },
+                    'Tied at ' + topScore + ' points!'
+                );
+            } else {
+                openVictoryModal(leaders[0], leaders[0].score + ' points (Goal: ' + state.targetScore + ')');
+            }
+        }
+
+        function handleEndOfTurn(endedPlayerIndex) {
+            if (checkVictory()) return true;
+
+            const endedPlayer = state.players[endedPlayerIndex];
+
+            if (!state.finalRoundActive) {
+                if (endedPlayer && !endedPlayer.eliminated && endedPlayer.score >= state.targetScore) {
+                    const remaining = [];
+                    const total = state.players.length;
+                    for (let step = 1; step < total; step++) {
+                        const idx = (endedPlayerIndex + step) % total;
+                        if (!state.players[idx].eliminated) {
+                            remaining.push(idx);
+                        }
+                    }
+                    if (remaining.length === 0) {
+                        finishGameByScore();
+                        return true;
+                    }
+                    state.finalRoundActive = true;
+                    state.finalRoundTriggerIndex = endedPlayerIndex;
+                    state.finalRoundRemaining = remaining;
+                    state.currentPlayerIndex = remaining[0];
+                    state.turnPoints = 0;
+                    state.turnRolls = [];
+                    state.selectedDie1 = null;
+                    state.selectedDie2 = null;
+                    showToast('Final Round! Everyone gets 1 more turn!');
+                    return false;
+                }
+                advanceToNextPlayer();
+                return false;
+            }
+
+            // Already in Final Round: remove player who just finished
+            state.finalRoundRemaining = state.finalRoundRemaining.filter(function (idx) {
+                return idx !== endedPlayerIndex && !state.players[idx].eliminated;
             });
-            if (winner) {
-                openVictoryModal(winner, winner.score + ' points (Goal: ' + state.targetScore + ')');
+
+            if (state.finalRoundRemaining.length === 0) {
+                finishGameByScore();
                 return true;
             }
+
+            state.currentPlayerIndex = state.finalRoundRemaining[0];
+            state.turnPoints = 0;
+            state.turnRolls = [];
+            state.selectedDie1 = null;
+            state.selectedDie2 = null;
             return false;
         }
 
@@ -850,7 +864,8 @@
         }
 
         function bankPoints() {
-            const player = state.players[state.currentPlayerIndex];
+            const endedIdx = state.currentPlayerIndex;
+            const player = state.players[endedIdx];
             if (!player || state.turnPoints <= 0) return;
 
             const gained = state.turnPoints;
@@ -862,16 +877,16 @@
             });
             showToast(player.name + ' banked +' + gained + '!');
 
-            if (!checkVictory()) {
-                advanceToNextPlayer();
-            }
+            handleEndOfTurn(endedIdx);
             saveState();
             renderGame();
+            scrollToActivePlayer();
         }
 
         function triggerBustOut() {
             const t = TERMS[state.theme];
-            const player = state.players[state.currentPlayerIndex];
+            const endedIdx = state.currentPlayerIndex;
+            const player = state.players[endedIdx];
             const lost = state.turnPoints;
             addPlayerHistory(player, {
                 summary: t.out,
@@ -879,14 +894,16 @@
                 type: 'bust'
             });
             showToast(player.name + ': ' + t.out + '!');
-            advanceToNextPlayer();
+            handleEndOfTurn(endedIdx);
             saveState();
             renderGame();
+            scrollToActivePlayer();
         }
 
         function confirmOinker() {
             const t = TERMS[state.theme];
-            const player = state.players[state.currentPlayerIndex];
+            const endedIdx = state.currentPlayerIndex;
+            const player = state.players[endedIdx];
             openConfirmModal(
                 t.oinker + '!',
                 player.name + "'s entire banked score (" + player.score + ' pts) will reset to 0 and their turn will end.',
@@ -899,9 +916,34 @@
                     });
                     player.score = 0;
                     showToast(player.name + ': ' + t.oinkerShort + '!');
-                    advanceToNextPlayer();
+                    handleEndOfTurn(endedIdx);
                     saveState();
                     renderGame();
+                    scrollToActivePlayer();
+                }
+            );
+        }
+
+        function confirmPiggyback() {
+            const t = TERMS[state.theme];
+            const endedIdx = state.currentPlayerIndex;
+            const player = state.players[endedIdx];
+            openConfirmModal(
+                t.piggyback + '!',
+                player.name + ' will be eliminated from the game.',
+                'Eliminate',
+                function () {
+                    player.eliminated = true;
+                    addPlayerHistory(player, {
+                        summary: t.piggyback,
+                        detail: 'Eliminated (' + player.score + ' pts)',
+                        type: 'eliminated'
+                    });
+                    showToast(player.name + ' eliminated!');
+                    handleEndOfTurn(endedIdx);
+                    saveState();
+                    renderGame();
+                    scrollToActivePlayer();
                 }
             );
         }
@@ -926,8 +968,18 @@
                     }
                     saveState();
                     renderGame();
+                    scrollToActivePlayer();
                 }
             );
+        }
+
+        function scrollToActivePlayer() {
+            setTimeout(function () {
+                const el = document.getElementById('player-card-' + state.currentPlayerIndex);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }, 60);
         }
 
         function togglePlayerHistory(idx) {
@@ -995,6 +1047,7 @@
             const { ranks, sorted } = getPlayerRanks();
             renderLeaderBanner(sorted);
 
+            const t = TERMS[state.theme];
             const container = document.getElementById('player-cards-list');
             container.innerHTML = '';
 
@@ -1004,9 +1057,10 @@
                 const histCount = Array.isArray(p.history) ? p.history.length : 0;
 
                 const card = document.createElement('div');
+                card.id = 'player-card-' + i;
                 card.className = 'rounded-xl border overflow-hidden transition ' +
                     (p.eliminated
-                        ? 'bg-slate-100 border-slate-200 opacity-65'
+                        ? 'bg-slate-100 border-slate-200 opacity-60'
                         : (isActive ? 'theme-light theme-border theme-ring' : 'bg-slate-50 border-slate-200'));
 
                 // Top Row
@@ -1019,16 +1073,21 @@
                 const rankBadge = document.createElement('span');
                 rankBadge.className = 'w-6 h-6 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ' +
                     (p.eliminated
-                        ? 'bg-red-100 text-red-700'
+                        ? 'bg-red-100 text-red-700 border border-red-200'
                         : (rank === 1 ? 'bg-amber-400 text-amber-950' : 'bg-white border border-slate-200 text-slate-600'));
                 rankBadge.textContent = p.eliminated ? '✕' : ('#' + rank);
 
                 const nameWrap = document.createElement('div');
                 nameWrap.className = 'min-w-0 leading-tight';
+                const statusLabel = p.eliminated
+                    ? 'Eliminated'
+                    : (isActive
+                        ? (state.finalRoundActive ? 'FINAL TURN' : 'Rolling now') + ' total (' + (p.score + state.turnPoints) + ')'
+                        : (state.finalRoundActive && state.finalRoundRemaining.indexOf(i) !== -1 ? '1 turn left' : 'Waiting'));
                 nameWrap.innerHTML =
                     '<p class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(p.name) + '</p>' +
-                    '<p class="text-[10px] font-semibold ' + (p.eliminated ? 'text-red-600' : (isActive ? 'theme-text' : 'text-slate-400')) + '">' +
-                    (p.eliminated ? 'Eliminated' : (isActive ? 'Rolling now' + (state.turnPoints > 0 ? ' (+' + state.turnPoints + ')' : '') : 'Waiting')) +
+                    '<p class="text-[10px] font-semibold ' + (p.eliminated ? 'text-red-600' : (isActive ? 'theme-text' : 'text-slate-500')) + '">' +
+                    statusLabel +
                     '</p>';
 
                 left.appendChild(rankBadge);
@@ -1043,7 +1102,7 @@
 
                 const histBtn = document.createElement('button');
                 histBtn.type = 'button';
-                histBtn.className = 'px-1.5 py-1 rounded-lg bg-white/80 border border-slate-200 text-[10px] font-bold text-slate-600 active:scale-95';
+                histBtn.className = 'px-1.5 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-bold text-slate-600 active:scale-95';
                 histBtn.textContent = 'Log ' + (p.historyOpen ? '▲' : '▼') + (histCount ? ' ' + histCount : '');
                 histBtn.onclick = function () { togglePlayerHistory(i); };
 
@@ -1054,20 +1113,110 @@
                 topRow.appendChild(right);
                 card.appendChild(topRow);
 
+                // Inline Active Turn Controls (right under the active player's name)
+                if (isActive) {
+                    const controls = document.createElement('div');
+                    controls.className = 'border-t theme-border bg-white px-2.5 py-2.5 space-y-2.5';
+
+                    // Unbanked & Roll Chips Row
+                    const turnHeader = document.createElement('div');
+                    turnHeader.className = 'flex items-center justify-between gap-2';
+                    turnHeader.innerHTML =
+                        '<span class="text-[10px] font-extrabold uppercase tracking-wide theme-text">This Turn</span>' +
+                        '<span class="text-sm font-extrabold theme-text tabular-nums">+' + state.turnPoints + ' pts</span>';
+                    controls.appendChild(turnHeader);
+
+                    const rollsBox = document.createElement('div');
+                    rollsBox.className = 'flex flex-wrap gap-1 min-h-[20px]';
+                    if (state.turnRolls.length === 0) {
+                        rollsBox.innerHTML = '<span class="text-[10px] text-slate-400 italic">Tap a pose below to score</span>';
+                    } else {
+                        state.turnRolls.forEach(function (r) {
+                            const chip = document.createElement('span');
+                            chip.className = 'px-1.5 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700';
+                            chip.textContent = r.name + ' +' + r.points;
+                            rollsBox.appendChild(chip);
+                        });
+                    }
+                    controls.appendChild(rollsBox);
+
+                    // Undo & Bank Buttons
+                    const actionRow = document.createElement('div');
+                    actionRow.className = 'grid grid-cols-2 gap-1.5';
+
+                    const undoBtn = document.createElement('button');
+                    undoBtn.type = 'button';
+                    undoBtn.className = 'py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs active:scale-95 transition disabled:opacity-40';
+                    undoBtn.textContent = 'Undo Roll';
+                    undoBtn.disabled = state.turnRolls.length === 0;
+                    undoBtn.onclick = undoLastRoll;
+
+                    const bankBtn = document.createElement('button');
+                    bankBtn.type = 'button';
+                    bankBtn.className = 'py-2 rounded-xl theme-primary text-white font-extrabold text-xs shadow-sm active:scale-95 transition disabled:opacity-40';
+                    bankBtn.textContent = 'Bank & End Turn';
+                    bankBtn.disabled = state.turnPoints <= 0;
+                    bankBtn.onclick = bankPoints;
+
+                    actionRow.appendChild(undoBtn);
+                    actionRow.appendChild(bankBtn);
+                    controls.appendChild(actionRow);
+
+                    // Quick Roll Grid (Singles & Doubles)
+                    const grid = document.createElement('div');
+                    grid.id = 'quick-roll-grid';
+                    grid.className = 'grid grid-cols-2 gap-1.5';
+                    controls.appendChild(grid);
+
+                    // Reddish Busts & Penalties Section
+                    const bustWrap = document.createElement('div');
+                    bustWrap.className = 'rounded-xl bg-red-50 border border-red-200 p-2';
+                    bustWrap.innerHTML = '<p class="text-[10px] font-extrabold uppercase tracking-wide text-red-700 mb-1.5 px-0.5">Busts &amp; Penalties</p>';
+
+                    const bustGrid = document.createElement('div');
+                    bustGrid.className = 'grid grid-cols-3 gap-1.5';
+
+                    const outBtn = document.createElement('button');
+                    outBtn.type = 'button';
+                    outBtn.className = 'py-2 px-1 rounded-xl bg-orange-100 border border-orange-300 text-orange-900 text-[11px] font-bold leading-tight active:scale-95 transition';
+                    outBtn.innerHTML = '<span class="block">' + escapeHtml(t.out) + '</span><span class="block text-[9px] font-medium opacity-75 mt-0.5">Lose turn</span>';
+                    outBtn.onclick = triggerBustOut;
+
+                    const oinkerBtn = document.createElement('button');
+                    oinkerBtn.type = 'button';
+                    oinkerBtn.className = 'py-2 px-1 rounded-xl bg-red-100 border border-red-300 text-red-900 text-[11px] font-bold leading-tight active:scale-95 transition';
+                    oinkerBtn.innerHTML = '<span class="block">' + escapeHtml(t.oinkerShort) + '</span><span class="block text-[9px] font-medium opacity-75 mt-0.5">Score to 0</span>';
+                    oinkerBtn.onclick = confirmOinker;
+
+                    const piggyBtn = document.createElement('button');
+                    piggyBtn.type = 'button';
+                    piggyBtn.className = 'py-2 px-1 rounded-xl bg-red-600 border border-red-700 text-white text-[11px] font-bold leading-tight active:scale-95 transition';
+                    piggyBtn.innerHTML = '<span class="block">' + escapeHtml(t.piggyback) + '</span><span class="block text-[9px] font-medium opacity-85 mt-0.5">Eliminate</span>';
+                    piggyBtn.onclick = confirmPiggyback;
+
+                    bustGrid.appendChild(outBtn);
+                    bustGrid.appendChild(oinkerBtn);
+                    bustGrid.appendChild(piggyBtn);
+                    bustWrap.appendChild(bustGrid);
+                    controls.appendChild(bustWrap);
+
+                    card.appendChild(controls);
+                }
+
                 // Expandable Per-Player History Drawer
                 if (p.historyOpen) {
                     const drawer = document.createElement('div');
-                    drawer.className = 'border-t border-slate-200/70 bg-white/85 px-2.5 py-1.5 max-h-28 overflow-y-auto mini-scroll space-y-1';
+                    drawer.className = 'border-t border-slate-200 bg-slate-50 px-2.5 py-1.5 max-h-28 overflow-y-auto mini-scroll space-y-1';
 
                     if (!p.history || p.history.length === 0) {
                         drawer.innerHTML = '<p class="text-[10px] text-slate-400 italic py-1 text-center">No turns logged yet.</p>';
                     } else {
                         p.history.forEach(function (h) {
-                            const color = h.type === 'bank' ? 'text-emerald-700' : (h.type === 'bust' ? 'text-orange-700' : 'text-red-700');
+                            const color = h.type === 'bank' ? 'text-emerald-600' : (h.type === 'bust' ? 'text-orange-600' : 'text-red-600');
                             const row = document.createElement('div');
-                            row.className = 'flex items-baseline justify-between gap-2 text-[10px] leading-tight border-b border-slate-100 last:border-b-0 pb-1 last:pb-0';
+                            row.className = 'flex items-baseline justify-between gap-2 text-[10px] leading-tight border-b border-slate-200 last:border-b-0 pb-1 last:pb-0';
                             row.innerHTML =
-                                '<span class="text-slate-600 truncate"><strong class="text-slate-800">T' + h.turn + ':</strong> ' + escapeHtml(h.detail || '') + '</span>' +
+                                '<span class="text-slate-500 truncate"><strong class="text-slate-700">T' + h.turn + ':</strong> ' + escapeHtml(h.detail || '') + '</span>' +
                                 '<span class="font-extrabold shrink-0 ' + color + '">' + escapeHtml(h.summary) + '</span>';
                             drawer.appendChild(row);
                         });
@@ -1080,35 +1229,26 @@
         }
 
         function renderGame() {
-            const t = TERMS[state.theme];
             document.getElementById('game-target-display').textContent = state.targetScore;
-            document.getElementById('btn-bust-out-label').textContent = t.out;
-            document.getElementById('btn-bust-oinker-label').textContent = t.oinkerShort;
-            document.getElementById('btn-bust-piggy-label').textContent = t.piggyback;
+            const frBanner = document.getElementById('final-round-banner');
+            if (frBanner) {
+                if (state.finalRoundActive) {
+                    const activePlayers = state.players.filter(function (p) { return !p.eliminated; });
+                    const sortedActive = activePlayers.slice().sort(function (a, b) { return b.score - a.score; });
+                    const leader = sortedActive[0] || state.players[state.finalRoundTriggerIndex];
+                    const scoreToBeat = leader ? leader.score : state.targetScore;
+                    const currentPlayer = state.players[state.currentPlayerIndex];
+                    const pointsNeeded = currentPlayer ? Math.max(0, (scoreToBeat + 1) - (currentPlayer.score + state.turnPoints)) : 0;
 
-            renderPlayerCards();
-
-            // Active turn bar
-            const active = state.players[state.currentPlayerIndex] || { name: 'Player 1' };
-            document.getElementById('active-player-name').textContent = active.name;
-            document.getElementById('turn-points-display').textContent = state.turnPoints;
-
-            const rollsBox = document.getElementById('current-turn-rolls');
-            rollsBox.innerHTML = '';
-            if (state.turnRolls.length === 0) {
-                rollsBox.innerHTML = '<span class="text-[10px] text-slate-400 italic">No rolls yet this turn</span>';
-            } else {
-                state.turnRolls.forEach(function (r) {
-                    const chip = document.createElement('span');
-                    chip.className = 'px-1.5 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-700';
-                    chip.textContent = r.name + ' +' + r.points;
-                    rollsBox.appendChild(chip);
-                });
+                    document.getElementById('final-round-text').innerHTML =
+                        '🔥FINAL ROUND! ' + escapeHtml(currentPlayer ? currentPlayer.name : 'Player') +
+                        ' needs <span class="text-sm font-black text-white tabular-nums">' + pointsNeeded + '</span> to win';
+                    frBanner.classList.remove('hidden');
+                } else {
+                    frBanner.classList.add('hidden');
+                }
             }
-
-            document.getElementById('btn-undo-roll').disabled = state.turnRolls.length === 0;
-            document.getElementById('btn-bank-turn').disabled = state.turnPoints <= 0;
-
+            renderPlayerCards();
             renderDiceBuilder();
         }
 
@@ -1138,24 +1278,27 @@
             body.innerHTML =
                 '<div class="space-y-1">' +
                 '<h3 class="text-[11px] font-extrabold uppercase tracking-wide theme-text mb-1">Single Poses (+1 ' + t.sider + ')</h3>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.sider + '</strong> (both Spot-Up or both Spot-Down)</span><span class="font-extrabold">1</span></div>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.trotter + '</strong> (standing on all 4 feet)</span><span class="font-extrabold">5</span></div>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.razorback + '</strong> (on back, feet up)</span><span class="font-extrabold">5</span></div>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.snouter + '</strong> (on nose/snout &amp; 2 front feet)</span><span class="font-extrabold">10</span></div>' +
-                '<div class="flex justify-between py-1"><span><strong>' + t.jowler + '</strong></span><span class="font-extrabold">15</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.sider + '</strong> (both Spot-Up or both Spot-Down)</span><span class="font-extrabold text-slate-900">1</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.trotter + '</strong> (standing on all 4 feet)</span><span class="font-extrabold text-slate-900">5</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.razorback + '</strong> (on back, feet up)</span><span class="font-extrabold text-slate-900">5</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.snouter + '</strong> (on nose/snout &amp; 2 front feet)</span><span class="font-extrabold text-slate-900">10</span></div>' +
+                '<div class="flex justify-between py-1"><span><strong>' + t.jowler + '</strong></span><span class="font-extrabold text-slate-900">15</span></div>' +
                 '</div>' +
                 '<div class="space-y-1">' +
                 '<h3 class="text-[11px] font-extrabold uppercase tracking-wide theme-text mb-1">Doubles &amp; Mixed Combos</h3>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.doubleTrotter + ' / ' + t.doubleRazorback + '</strong></span><span class="font-extrabold">20</span></div>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.doubleSnouter + '</strong></span><span class="font-extrabold">40</span></div>' +
-                '<div class="flex justify-between py-1 border-b border-slate-100"><span><strong>' + t.doubleJowler + '</strong></span><span class="font-extrabold">60</span></div>' +
-                '<div class="flex justify-between py-1"><span><strong>Mixed Combo</strong> (2 different acrobatic poses)</span><span class="font-extrabold">Sum</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.doubleTrotter + ' / ' + t.doubleRazorback + '</strong></span><span class="font-extrabold text-slate-900">20</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.doubleSnouter + '</strong></span><span class="font-extrabold text-slate-900">40</span></div>' +
+                '<div class="flex justify-between py-1 border-b border-slate-200"><span><strong>' + t.doubleJowler + '</strong></span><span class="font-extrabold text-slate-900">60</span></div>' +
+                '<div class="flex justify-between py-1"><span><strong>Mixed Combo</strong> (2 different acrobatic poses)</span><span class="font-extrabold text-slate-900">Sum</span></div>' +
                 '</div>' +
-                '<div class="bg-slate-50 rounded-2xl p-3 space-y-1.5">' +
-                '<h3 class="text-[11px] font-extrabold uppercase tracking-wide text-slate-700 mb-0.5">Busts &amp; Penalties</h3>' +
+                '<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-1.5">' +
+                '<h3 class="text-[11px] font-extrabold uppercase tracking-wide text-slate-800 mb-0.5">Busts &amp; Penalties</h3>' +
                 '<p><strong>' + t.out + ':</strong> Opposite sides (one spot-up, one spot-down). Lose unbanked points for the turn; turn ends.</p>' +
                 '<p><strong>' + t.oinker + ':</strong> Land touching each other. Entire game score resets to 0; turn ends.</p>' +
                 '<p><strong>' + t.piggyback + ':</strong> ' + t.piggybackDesc + '</p>' +
+                '</div>' +
+                '<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3">' +
+                '<p class="text-amber-900"><strong>Final Round:</strong> When any player reaches the target score (100+), every other active player gets one last turn to try and beat it.</p>' +
                 '</div>';
             document.getElementById('rules-modal').classList.remove('hidden');
         }
@@ -1210,7 +1353,7 @@
             sorted.forEach(function (p, idx) {
                 const row = document.createElement('div');
                 row.className = 'flex justify-between text-xs font-semibold text-slate-700';
-                row.innerHTML = '<span>' + (idx + 1) + '. ' + escapeHtml(p.name) + (p.eliminated ? ' (OUT)' : '') + '</span><span class="font-extrabold">' + p.score + ' pts</span>';
+                row.innerHTML = '<span>' + (idx + 1) + '. ' + escapeHtml(p.name) + (p.eliminated ? ' (OUT)' : '') + '</span><span class="font-extrabold text-slate-900">' + p.score + ' pts</span>';
                 box.appendChild(row);
             });
             document.getElementById('victory-modal').classList.remove('hidden');
@@ -1230,6 +1373,9 @@
             state.turnRolls = [];
             state.selectedDie1 = null;
             state.selectedDie2 = null;
+            state.finalRoundActive = false;
+            state.finalRoundTriggerIndex = null;
+            state.finalRoundRemaining = [];
             saveState();
             renderAll();
         }
